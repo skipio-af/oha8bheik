@@ -1,1 +1,724 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>SECRET AR ALBUM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Great+Vibes&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: 'Shippori Mincho', serif;
+    }
+    /* スタート画面 */
+    #start-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #22201c 0%, #101014 100%);
+      color: #f8f5ee;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      text-align: center;
+      padding: 28px;
+    }
+    #start-overlay .sub-script {
+      font-family: 'Great Vibes', cursive;
+      font-size: 32px;
+      color: #e6c27a;
+      margin-bottom: 4px;
+    }
+    #start-overlay h2 {
+      font-family: 'Cinzel', serif;
+      font-size: 22px;
+      margin: 0 0 18px;
+      letter-spacing: 0.14em;
+      color: #f8f5ee;
+    }
+    #start-overlay p {
+      font-size: 14px;
+      line-height: 1.8;
+      color: #dcd5c7;
+      margin-bottom: 32px;
+    }
+    #start-overlay .note {
+      font-size: 12px;
+      color: #a89b82;
+      margin-top: 20px;
+    }
+    #start-btn {
+      padding: 14px 40px;
+      font-size: 15px;
+      font-family: 'Shippori Mincho', serif;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #141418;
+      background: linear-gradient(135deg, #e6c27a, #c59b48);
+      border: none;
+      border-radius: 30px;
+      box-shadow: 0 6px 20px rgba(230, 194, 122, 0.25);
+      cursor: pointer;
+    }
+    /* 上部ステータスバー（全16箇所制覇カウンター） */
+    #progress-hud {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      background: rgba(16, 16, 20, 0.8);
+      border: 1px solid rgba(230, 194, 122, 0.45);
+      color: #f8f5ee;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      z-index: 1000;
+      backdrop-filter: blur(6px);
+      letter-spacing: 0.05em;
+    }
+    #progress-hud span {
+      color: #e6c27a;
+      font-weight: 700;
+    }
+    /* 音楽再生インジケーター */
+    #audio-badge {
+      position: fixed;
+      bottom: 98px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(16, 16, 20, 0.88);
+      border: 1px solid rgba(230, 194, 122, 0.5);
+      color: #e6c27a;
+      padding: 8px 20px;
+      border-radius: 24px;
+      font-size: 13px;
+      display: none;
+      z-index: 1000;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+    /* シャッターボタン（ゴールドリング付き） */
+    #capture-btn {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: rgba(248, 245, 238, 0.92);
+      border: 4px solid #e6c27a;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(16, 16, 20, 0.6);
+      z-index: 1000;
+      cursor: pointer;
+      padding: 0;
+      display: none;
+      transition: transform 0.1s ease;
+    }
+    #capture-btn:active {
+      transform: translateX(-50%) scale(0.9);
+      background: #e6c27a;
+    }
+    /* 撮影時の白いフラッシュ演出 */
+    #flash-overlay {
+      position: fixed;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 9500;
+      transition: opacity 0.25s ease-out;
+    }
+    /* 撮影プレビュー＆保存モーダル */
+    #photo-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 10, 14, 0.92);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 10001;
+      padding: 20px;
+      text-align: center;
+      color: #f8f5ee;
+    }
+    #photo-modal img {
+      max-width: 88vw;
+      max-height: 65vh;
+      border-radius: 12px;
+      border: 1.5px solid #e6c27a;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+      margin-bottom: 14px;
+    }
+    #photo-modal .hint {
+      font-size: 12px;
+      color: #c8b896;
+      margin: 0 0 16px;
+    }
+    .photo-actions {
+      display: flex;
+      gap: 12px;
+    }
+    .photo-actions a,
+    .photo-actions button {
+      padding: 10px 24px;
+      border-radius: 24px;
+      font-family: 'Shippori Mincho', serif;
+      font-weight: 700;
+      font-size: 13px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    #download-link {
+      background: linear-gradient(135deg, #e6c27a, #c59b48);
+      color: #141418;
+      border: none;
+    }
+    #close-photo-btn {
+      background: transparent;
+      color: #f8f5ee;
+      border: 1px solid rgba(230, 194, 122, 0.5);
+    }
+    /* 全ページ制覇シークレットモーダル */
+    #secret-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 10000;
+      padding: 24px;
+      text-align: center;
+      color: #f8f5ee;
+    }
+    .secret-card {
+      background: radial-gradient(circle at top, #28241e, #141418);
+      border: 1.5px solid #e6c27a;
+      border-radius: 16px;
+      padding: 32px 24px;
+      max-width: 340px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.85), inset 0 0 20px rgba(230, 194, 122, 0.12);
+    }
+    .secret-card .en-sub {
+      font-family: 'Great Vibes', cursive;
+      font-size: 28px;
+      color: #e6c27a;
+      margin-bottom: 4px;
+    }
+    .secret-card h3 {
+      font-family: 'Cinzel', serif;
+      color: #f8f5ee;
+      margin: 0 0 16px;
+      font-size: 18px;
+      letter-spacing: 0.12em;
+    }
+    .secret-card p {
+      font-size: 14px;
+      line-height: 1.8;
+      color: #e2ddd2;
+      margin-bottom: 24px;
+    }
+    .secret-card button {
+      padding: 10px 30px;
+      border-radius: 24px;
+      border: none;
+      background: linear-gradient(135deg, #e6c27a, #c59b48);
+      color: #141418;
+      font-family: 'Shippori Mincho', serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
 
+  <!-- スタート画面 -->
+  <div id="start-overlay">
+    <div class="sub-script">Special Message</div>
+    <h2>SECRET AR ALBUM</h2>
+    <p>実はこのアルバムには秘密の仕掛けがあります。<br>カメラを起動して、表紙から順番に<br>ページへかざしてみてください。</p>
+    <button id="start-btn">カメラを起動する</button>
+    <div class="note">※光が反射して反応しにくい場合は、アルバムを少し傾けてかざしてね</div>
+  </div>
+
+  <!-- 全16箇所制覇カウンター -->
+  <div id="progress-hud">発見したページ: <span id="found-count">0</span> / <span id="total-count">16</span></div>
+
+  <!-- 音楽再生バッジ -->
+  <div id="audio-badge">♪ 【<span id="audio-title-text">思い出のBGM</span>】を再生中...</div>
+
+  <!-- 記念撮影シャッターボタン -->
+  <button id="capture-btn" aria-label="記念撮影"></button>
+
+  <!-- 撮影フラッシュ演出 -->
+  <div id="flash-overlay"></div>
+
+  <!-- 撮影プレビュー＆保存モーダル -->
+  <div id="photo-modal">
+    <img id="captured-img" src="" alt="AR記念写真" />
+    <p class="hint">※iPhone等は画像を長押しして「写真に保存」もできます</p>
+    <div class="photo-actions">
+      <a id="download-link" href="#" download="ar-album-photo.png">保存する</a>
+      <button id="close-photo-btn">閉じる</button>
+    </div>
+  </div>
+
+  <!-- 全ページ制覇シークレット特典モーダル -->
+  <div id="secret-modal">
+    <div class="secret-card">
+      <div class="en-sub">Congratulations</div>
+      <h3 id="secret-title">ALL PAGES UNLOCKED</h3>
+      <p id="secret-message"></p>
+      <button id="close-secret-btn">閉じる</button>
+    </div>
+  </div>
+
+  <!-- ARシーン本体 -->
+  <a-scene
+    id="ar-scene"
+    mindar-image="imageTargetSrc: ./targets.mind; uiScanning: yes; filterMinCF: 0.0001; filterBeta: 0.001;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights, preserveDrawingBuffer: true"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false"
+  >
+    <a-assets id="ar-assets"></a-assets>
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+  </a-scene>
+
+  <script>
+    /**
+     * =========================================================================
+     * 【1. アルバム個別設定エリア】Aさん用 / Bさん用でここだけ書き換えてください
+     * =========================================================================
+     */
+    const ALBUM_PROFILE = {
+      albumId: 'a',                                // Aさん用: 'a' / Bさん用: 'b'（localStorageキーの分離用）
+      frameTopText: 'Thank you for everything',    // 記念フレーム上部の英語（例: 'Thank you, ○○-san'）
+      frameBottomTitle: 'SECRET AR ALBUM',         // 記念フレーム下部の左タイトル
+      secretTitle: 'ALL PAGES UNLOCKED',           // 全制覇モーダルの英語見出し
+      secretMessage: 'すべてのページを見つけてくれて<br>ありがとうございます。<br>後輩9人一同、先輩のこれからのご活躍を<br>心から応援しています。'
+    };
+
+    // localStorage 保存キー（albumId から自動生成）
+    const STORAGE_KEY_VISITED = `ar_album_visited_${ALBUM_PROFILE.albumId}`;
+    const STORAGE_KEY_SECRET  = `ar_album_secret_shown_${ALBUM_PROFILE.albumId}`;
+
+    /**
+     * =========================================================================
+     * 【2. ページ構成エリア】全30ページ（ARターゲット16個・正方形1:1レイアウト）
+     * =========================================================================
+     */
+    const ALBUM_CONFIG = [
+      // 【0】P.1 表紙
+      { index: 0, type: 'cover', image: './cover_title.png', zOffset: 0.1 },
+
+      // 【1】P.3 思い出①（初期・合宿）
+      {
+        index: 1,
+        type: 'audio',
+        image: './memory1_deco.png',
+        audioSrc: './memory1.mp3',
+        audioTitle: '思い出の曲①',
+        loop: true,
+        zOffset: 0.08
+      },
+      // 【2】P.5 思い出③（本番・ステージ）
+      {
+        index: 2,
+        type: 'audio',
+        image: './memory2_deco.png',
+        audioSrc: './memory2.mp3',
+        audioTitle: '思い出の曲②',
+        loop: true,
+        zOffset: 0.08
+      },
+
+      // 【3〜11】P.8〜P.24 後輩9人の個人メッセージ（見開き右ページ）
+      { index: 3,  type: 'personal', image: './msg1.png', zOffset: 0.08 },
+      { index: 4,  type: 'personal', image: './msg2.png', zOffset: 0.08 },
+      { index: 5,  type: 'personal', image: './msg3.png', zOffset: 0.08 },
+      { index: 6,  type: 'personal', image: './msg4.png', zOffset: 0.08 },
+      { index: 7,  type: 'personal', image: './msg5.png', zOffset: 0.08 },
+      { index: 8,  type: 'personal', image: './msg6.png', zOffset: 0.08 },
+      { index: 9,  type: 'personal', image: './msg7.png', zOffset: 0.08 },
+      { index: 10, type: 'personal', image: './msg8.png', zOffset: 0.08 },
+      { index: 11, type: 'personal', image: './msg9.png', zOffset: 0.08 },
+
+      // 【12】P.25 企画①：先輩の推しポイント（正方形4象限）
+      {
+        index: 12,
+        type: 'popup',
+        items: [
+          { src: './oshi_1.png', x: -0.23, y:  0.22, w: 0.43, delay: 200 },
+          { src: './oshi_2.png', x:  0.23, y:  0.20, w: 0.43, delay: 600 },
+          { src: './oshi_3.png', x: -0.22, y: -0.20, w: 0.43, delay: 1000 },
+          { src: './oshi_4.png', x:  0.23, y: -0.22, w: 0.43, delay: 1400 }
+        ]
+      },
+      // 【13】P.26 企画②：先輩の未来予想図（上2・下1）
+      {
+        index: 13,
+        type: 'popup',
+        items: [
+          { src: './future_1.png', x: -0.23, y:  0.20, w: 0.43, delay: 200 },
+          { src: './future_2.png', x:  0.23, y:  0.18, w: 0.43, delay: 650 },
+          { src: './future_3.png', x:  0.00, y: -0.21, w: 0.52, delay: 1100 }
+        ]
+      },
+      // 【14】P.27 企画③：一番の思い出（上2・下1）
+      {
+        index: 14,
+        type: 'popup',
+        items: [
+          { src: './best_1.png', x: -0.23, y:  0.20, w: 0.43, delay: 200 },
+          { src: './best_2.png', x:  0.23, y:  0.18, w: 0.43, delay: 650 },
+          { src: './best_3.png', x:  0.00, y: -0.21, w: 0.52, delay: 1100 }
+        ]
+      },
+      // 【15】P.28 集合写真フィナーレ（全員ボイス再生＋装飾）
+      {
+        index: 15,
+        type: 'audio',
+        image: './finale_deco.png',
+        audioSrc: './finale.mp3',
+        audioTitle: '後輩9人からのメッセージ',
+        loop: false,
+        zOffset: 0.08
+      }
+    ];
+
+    // =========================================================================
+    // システム自動構築ロジック
+    // =========================================================================
+    const sceneEl = document.getElementById('ar-scene');
+    const assetsEl = document.getElementById('ar-assets');
+    const audioBadge = document.getElementById('audio-badge');
+    const audioTitleText = document.getElementById('audio-title-text');
+    const foundCountEl = document.getElementById('found-count');
+    const totalCountEl = document.getElementById('total-count');
+    const secretModal = document.getElementById('secret-modal');
+    const captureBtn = document.getElementById('capture-btn');
+    const flashOverlay = document.getElementById('flash-overlay');
+    const photoModal = document.getElementById('photo-modal');
+    const capturedImg = document.getElementById('captured-img');
+    const downloadLink = document.getElementById('download-link');
+
+    // 個別設定の文言を画面に反映
+    document.getElementById('secret-title').textContent = ALBUM_PROFILE.secretTitle;
+    document.getElementById('secret-message').innerHTML = ALBUM_PROFILE.secretMessage;
+
+    const totalPages = ALBUM_CONFIG.length;
+    totalCountEl.textContent = totalPages;
+
+    const audioPlayers = {};
+    function stopAllAudio() {
+      Object.values(audioPlayers).forEach((a) => {
+        a.pause();
+        a.currentTime = 0;
+      });
+      audioBadge.style.display = 'none';
+    }
+
+    let visitedSet = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY_VISITED) || '[]'));
+    let secretShown = localStorage.getItem(STORAGE_KEY_SECRET) === 'true';
+    foundCountEl.textContent = visitedSet.size;
+
+    function markPageVisited(idx) {
+      if (!visitedSet.has(idx)) {
+        visitedSet.add(idx);
+        localStorage.setItem(STORAGE_KEY_VISITED, JSON.stringify([...visitedSet]));
+        foundCountEl.textContent = visitedSet.size;
+
+        if (visitedSet.size >= totalPages && !secretShown) {
+          secretShown = true;
+          localStorage.setItem(STORAGE_KEY_SECRET, 'true');
+          setTimeout(() => {
+            secretModal.style.display = 'flex';
+          }, 1800);
+        }
+      }
+    }
+
+    document.getElementById('close-secret-btn').addEventListener('click', () => {
+      secretModal.style.display = 'none';
+    });
+
+    // シャッターボタン：カメラ映像＋AR描画＋記念フレームを自動合成
+    captureBtn.addEventListener('click', () => {
+      const video = document.querySelector('video');
+      const arCanvas = sceneEl.canvas;
+      if (!video || !arCanvas) return;
+
+      flashOverlay.style.opacity = '0.85';
+      setTimeout(() => { flashOverlay.style.opacity = '0'; }, 120);
+
+      const cw = arCanvas.width;
+      const ch = arCanvas.height;
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = cw;
+      outCanvas.height = ch;
+      const ctx = outCanvas.getContext('2d');
+
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      if (vw && vh) {
+        const videoRatio = vw / vh;
+        const canvasRatio = cw / ch;
+        let sx = 0, sy = 0, sw = vw, sh = vh;
+        if (videoRatio > canvasRatio) {
+          sw = vh * canvasRatio;
+          sx = (vw - sw) / 2;
+        } else {
+          sh = vw / canvasRatio;
+          sy = (vh - sh) / 2;
+        }
+        ctx.drawImage(video, sx, sy, sw, sh, 0, 0, cw, ch);
+      }
+
+      ctx.drawImage(arCanvas, 0, 0, cw, ch);
+
+      const grad = ctx.createLinearGradient(0, ch * 0.78, 0, ch);
+      grad.addColorStop(0, 'rgba(16, 16, 20, 0)');
+      grad.addColorStop(1, 'rgba(16, 16, 20, 0.78)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, ch * 0.78, cw, ch * 0.22);
+
+      const padOuter = Math.round(Math.min(cw, ch) * 0.045);
+      const padInner = padOuter + Math.round(Math.min(cw, ch) * 0.012);
+
+      ctx.strokeStyle = 'rgba(230, 194, 122, 0.85)';
+      ctx.lineWidth = Math.max(2, cw * 0.004);
+      ctx.strokeRect(padOuter, padOuter, cw - padOuter * 2, ch - padOuter * 2);
+
+      ctx.strokeStyle = 'rgba(230, 194, 122, 0.45)';
+      ctx.lineWidth = Math.max(1, cw * 0.002);
+      ctx.strokeRect(padInner, padInner, cw - padInner * 2, ch - padInner * 2);
+
+      const baseSize = Math.min(cw, ch);
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+      ctx.shadowBlur = 8;
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e6c27a';
+      ctx.font = `${Math.round(baseSize * 0.068)}px "Great Vibes", cursive`;
+      ctx.fillText(ALBUM_PROFILE.frameTopText, cw / 2, padInner + Math.round(baseSize * 0.09));
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#f8f5ee';
+      ctx.font = `600 ${Math.round(baseSize * 0.032)}px "Cinzel", serif`;
+      ctx.fillText(ALBUM_PROFILE.frameBottomTitle, padInner + Math.round(baseSize * 0.035), ch - padInner - Math.round(baseSize * 0.035));
+
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const dateStr = `${yyyy}.${mm}.${dd}`;
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#e6c27a';
+      ctx.font = `600 ${Math.round(baseSize * 0.03)}px "Cinzel", serif`;
+      ctx.fillText(dateStr, cw - padInner - Math.round(baseSize * 0.035), ch - padInner - Math.round(baseSize * 0.035));
+
+      const dataURL = outCanvas.toDataURL('image/png');
+      capturedImg.src = dataURL;
+      downloadLink.href = dataURL;
+      downloadLink.download = `ar-album-${ALBUM_PROFILE.albumId}-${yyyy}${mm}${dd}-${Date.now()}.png`;
+      photoModal.style.display = 'flex';
+    });
+
+    document.getElementById('close-photo-btn').addEventListener('click', () => {
+      photoModal.style.display = 'none';
+    });
+
+    let assetIdCounter = 0;
+    function createAutoAspectImage(src, width, x, y, z) {
+      const assetId = `asset-img-${assetIdCounter++}`;
+      const imgAsset = document.createElement('img');
+      imgAsset.id = assetId;
+      imgAsset.src = src;
+      imgAsset.crossOrigin = 'anonymous';
+      assetsEl.appendChild(imgAsset);
+
+      const aImg = document.createElement('a-image');
+      aImg.setAttribute('src', `#${assetId}`);
+      aImg.setAttribute('width', width);
+      aImg.setAttribute('height', width);
+      aImg.setAttribute('position', `${x} ${y} ${z}`);
+      aImg.setAttribute('transparent', 'true');
+      aImg.setAttribute('opacity', '0');
+
+      imgAsset.addEventListener('load', () => {
+        if (imgAsset.naturalWidth && imgAsset.naturalHeight) {
+          const aspect = imgAsset.naturalHeight / imgAsset.naturalWidth;
+          aImg.setAttribute('height', width * aspect);
+        }
+      });
+      return aImg;
+    }
+
+    function createConfettiGroup() {
+      const group = document.createElement('a-entity');
+      const colors = ['#E6C27A', '#F8F5EE', '#D4A373', '#E5989B', '#FFE8A3'];
+      for (let i = 0; i < 30; i++) {
+        const piece = document.createElement('a-plane');
+        const startX = (Math.random() - 0.5) * 0.95;
+        const startY = 0.35 + Math.random() * 0.25;
+        const startZ = 0.05 + Math.random() * 0.15;
+        const endY = -0.48 - Math.random() * 0.1;
+        const dur = 2200 + Math.random() * 1500;
+        const color = colors[i % colors.length];
+
+        piece.setAttribute('width', '0.03');
+        piece.setAttribute('height', '0.016');
+        piece.setAttribute('color', color);
+        piece.setAttribute('material', 'side: double; metalness: 0.4; roughness: 0.3');
+        piece.setAttribute('position', `${startX} ${startY} ${startZ}`);
+        piece.setAttribute('animation__fall', {
+          property: 'position',
+          from: `${startX} ${startY} ${startZ}`,
+          to: `${startX + (Math.random() - 0.5) * 0.18} ${endY} ${startZ}`,
+          dur: dur,
+          loop: true,
+          easing: 'linear'
+        });
+        piece.setAttribute('animation__spin', {
+          property: 'rotation',
+          to: `${Math.random() * 360} ${Math.random() * 360} 360`,
+          dur: 1200 + Math.random() * 800,
+          loop: true,
+          easing: 'linear'
+        });
+        group.appendChild(piece);
+      }
+      return group;
+    }
+
+    ALBUM_CONFIG.forEach((page) => {
+      const targetEntity = document.createElement('a-entity');
+      targetEntity.setAttribute('mindar-image-target', `targetIndex: ${page.index}`);
+
+      if (page.type === 'cover') {
+        const titleImg = createAutoAspectImage(page.image, 0.95, 0, 0, page.zOffset);
+        const confetti = createConfettiGroup();
+        confetti.setAttribute('visible', 'false');
+        targetEntity.appendChild(titleImg);
+        targetEntity.appendChild(confetti);
+
+        targetEntity.addEventListener('targetFound', () => {
+          markPageVisited(page.index);
+          confetti.setAttribute('visible', 'true');
+          titleImg.setAttribute('animation', {
+            property: 'opacity', from: 0, to: 1, dur: 900, easing: 'easeOutQuad'
+          });
+        });
+        targetEntity.addEventListener('targetLost', () => {
+          confetti.setAttribute('visible', 'false');
+          titleImg.removeAttribute('animation');
+          titleImg.setAttribute('opacity', 0);
+        });
+
+      } else if (page.type === 'audio') {
+        const audioEl = new Audio(page.audioSrc);
+        audioEl.preload = 'auto';
+        audioEl.loop = Boolean(page.loop);
+        audioPlayers[page.index] = audioEl;
+
+        const decoImg = createAutoAspectImage(page.image, 0.95, 0, 0, page.zOffset);
+        targetEntity.appendChild(decoImg);
+
+        targetEntity.addEventListener('targetFound', () => {
+          markPageVisited(page.index);
+          stopAllAudio();
+          audioTitleText.textContent = page.audioTitle || 'BGM';
+          audioEl.play().catch(() => {});
+          audioBadge.style.display = 'block';
+          decoImg.setAttribute('animation', {
+            property: 'opacity', from: 0, to: 1, dur: 1000, easing: 'easeOutQuad'
+          });
+        });
+        targetEntity.addEventListener('targetLost', () => {
+          audioEl.pause();
+          audioBadge.style.display = 'none';
+          decoImg.removeAttribute('animation');
+          decoImg.setAttribute('opacity', 0);
+        });
+
+      } else if (page.type === 'personal') {
+        const msgImg = createAutoAspectImage(page.image, 0.95, 0, 0, page.zOffset);
+        targetEntity.appendChild(msgImg);
+
+        targetEntity.addEventListener('targetFound', () => {
+          markPageVisited(page.index);
+          msgImg.setAttribute('animation', {
+            property: 'opacity', from: 0, to: 1, dur: 900, easing: 'easeOutQuad'
+          });
+        });
+        targetEntity.addEventListener('targetLost', () => {
+          msgImg.removeAttribute('animation');
+          msgImg.setAttribute('opacity', 0);
+        });
+
+      } else if (page.type === 'popup') {
+        const popupEls = page.items.map((item) => {
+          const el = createAutoAspectImage(item.src, item.w, item.x, item.y, 0.08);
+          el.setAttribute('scale', '0.2 0.2 0.2');
+          targetEntity.appendChild(el);
+          return { el, delay: item.delay };
+        });
+
+        let timers = [];
+        targetEntity.addEventListener('targetFound', () => {
+          markPageVisited(page.index);
+          popupEls.forEach(({ el, delay }) => {
+            const t = setTimeout(() => {
+              el.setAttribute('animation__fade', {
+                property: 'opacity', from: 0, to: 1, dur: 350, easing: 'easeOutQuad'
+              });
+              el.setAttribute('animation__pop', {
+                property: 'scale', from: '0.2 0.2 0.2', to: '1 1 1', dur: 450, easing: 'easeOutBack'
+              });
+            }, delay);
+            timers.push(t);
+          });
+        });
+
+        targetEntity.addEventListener('targetLost', () => {
+          timers.forEach((t) => clearTimeout(t));
+          timers = [];
+          popupEls.forEach(({ el }) => {
+            el.removeAttribute('animation__fade');
+            el.removeAttribute('animation__pop');
+            el.setAttribute('opacity', 0);
+            el.setAttribute('scale', '0.2 0.2 0.2');
+          });
+        });
+      }
+
+      sceneEl.appendChild(targetEntity);
+    });
+
+    // スタートボタンで全音声をアンロック（iOS Safari対策）
+    document.getElementById('start-btn').addEventListener('click', () => {
+      document.getElementById('start-overlay').style.display = 'none';
+      captureBtn.style.display = 'block';
+      Object.values(audioPlayers).forEach((audioEl) => {
+        audioEl.play().then(() => {
+          audioEl.pause();
+          audioEl.currentTime = 0;
+        }).catch(() => {});
+      });
+    });
+  </script>
+</body>
+</html>
