@@ -16,7 +16,6 @@
       overflow: hidden;
       font-family: 'Shippori Mincho', serif;
     }
-    /* スタート画面 */
     #start-overlay {
       position: fixed;
       inset: 0;
@@ -55,6 +54,8 @@
       margin-top: 20px;
     }
     #start-btn {
+      position: relative;
+      z-index: 1;
       padding: 14px 40px;
       font-size: 15px;
       font-family: 'Shippori Mincho', serif;
@@ -66,8 +67,10 @@
       border-radius: 30px;
       box-shadow: 0 6px 20px rgba(230, 194, 122, 0.25);
       cursor: pointer;
+      pointer-events: auto;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
     }
-    /* 上部ステータスバー（全16箇所制覇カウンター） */
     #progress-hud {
       position: fixed;
       top: 16px;
@@ -86,7 +89,6 @@
       color: #e6c27a;
       font-weight: 700;
     }
-    /* 音楽再生インジケーター */
     #audio-badge {
       position: fixed;
       bottom: 98px;
@@ -103,7 +105,6 @@
       letter-spacing: 0.06em;
       white-space: nowrap;
     }
-    /* シャッターボタン（ゴールドリング付き） */
     #capture-btn {
       position: fixed;
       bottom: 24px;
@@ -119,13 +120,13 @@
       cursor: pointer;
       padding: 0;
       display: none;
+      touch-action: manipulation;
       transition: transform 0.1s ease;
     }
     #capture-btn:active {
       transform: translateX(-50%) scale(0.9);
       background: #e6c27a;
     }
-    /* 撮影時の白いフラッシュ演出 */
     #flash-overlay {
       position: fixed;
       inset: 0;
@@ -135,7 +136,6 @@
       z-index: 9500;
       transition: opacity 0.25s ease-out;
     }
-    /* 撮影プレビュー＆保存モーダル */
     #photo-modal {
       position: fixed;
       inset: 0;
@@ -186,7 +186,6 @@
       color: #f8f5ee;
       border: 1px solid rgba(230, 194, 122, 0.5);
     }
-    /* 全ページ制覇シークレットモーダル */
     #secret-modal {
       position: fixed;
       inset: 0;
@@ -242,48 +241,37 @@
 </head>
 <body>
 
-  <!-- スタート画面 -->
   <div id="start-overlay">
     <div class="sub-script">Special Message</div>
     <h2>SECRET AR ALBUM</h2>
     <p>実はこのアルバムには秘密の仕掛けがあります。<br>カメラを起動して、表紙から順番に<br>ページへかざしてみてください。</p>
-    <button id="start-btn">カメラを起動する</button>
+    <button id="start-btn" type="button">カメラを起動する</button>
     <div class="note">※光が反射して反応しにくい場合は、アルバムを少し傾けてかざしてね</div>
   </div>
 
-  <!-- 全16箇所制覇カウンター -->
   <div id="progress-hud">発見したページ: <span id="found-count">0</span> / <span id="total-count">16</span></div>
-
-  <!-- 音楽再生バッジ -->
   <div id="audio-badge">♪ 【<span id="audio-title-text">思い出のBGM</span>】を再生中...</div>
-
-  <!-- 記念撮影シャッターボタン -->
-  <button id="capture-btn" aria-label="記念撮影"></button>
-
-  <!-- 撮影フラッシュ演出 -->
+  <button id="capture-btn" type="button" aria-label="記念撮影"></button>
   <div id="flash-overlay"></div>
 
-  <!-- 撮影プレビュー＆保存モーダル -->
   <div id="photo-modal">
     <img id="captured-img" src="" alt="AR記念写真" />
     <p class="hint">※iPhone等は画像を長押しして「写真に保存」もできます</p>
     <div class="photo-actions">
       <a id="download-link" href="#" download="ar-album-photo.png">保存する</a>
-      <button id="close-photo-btn">閉じる</button>
+      <button id="close-photo-btn" type="button">閉じる</button>
     </div>
   </div>
 
-  <!-- 全ページ制覇シークレット特典モーダル -->
   <div id="secret-modal">
     <div class="secret-card">
       <div class="en-sub">Congratulations</div>
       <h3 id="secret-title">ALL PAGES UNLOCKED</h3>
       <p id="secret-message"></p>
-      <button id="close-secret-btn">閉じる</button>
+      <button id="close-secret-btn" type="button">閉じる</button>
     </div>
   </div>
 
-  <!-- ARシーン本体 -->
   <a-scene
     id="ar-scene"
     mindar-image="imageTargetSrc: ./btargets.mind; uiScanning: yes; filterMinCF: 0.0001; filterBeta: 0.001;"
@@ -297,48 +285,66 @@
   </a-scene>
 
   <script>
-    // 問題が出たときだけ true にすると画面最前面にログが出ます
     const DEBUG_MODE = false;
-    let dbgEl = null;
-    if (DEBUG_MODE) {
-      dbgEl = document.createElement('div');
-      dbgEl.style.cssText = 'position:fixed;top:52px;left:12px;right:12px;background:rgba(0,0,0,0.82);color:#7CFC00;font-family:monospace;font-size:11px;line-height:1.4;padding:6px 8px;border-radius:6px;z-index:10002;word-break:break-all;pointer-events:none;';
-      document.body.appendChild(dbgEl);
-    }
-    function dbgLog(msg) {
-      if (dbgEl) dbgEl.textContent = `[v8-b] ${msg}`;
-    }
-    if (DEBUG_MODE) {
-      const hasAframe = Boolean(window.AFRAME);
-      const hasThree = Boolean((window.AFRAME && AFRAME.THREE) || window.THREE);
-      dbgLog(`loaded / AFRAME=${hasAframe} THREE=${hasThree}`);
-      window.addEventListener('error', (e) => dbgLog(`ERR: ${e.message}`));
-      window.addEventListener('unhandledrejection', (e) => dbgLog(`REJ: ${e.reason}`));
+    const audioPlayers = {};
+    let errBoxEl = null;
+
+    function showBanner(msg, isError) {
+      if (!errBoxEl) {
+        errBoxEl = document.createElement('div');
+        errBoxEl.style.cssText = 'position:fixed;top:52px;left:12px;right:12px;background:rgba(0,0,0,0.88);font-family:monospace;font-size:11px;line-height:1.4;padding:8px 10px;border-radius:6px;z-index:10002;word-break:break-all;pointer-events:none;';
+        document.body.appendChild(errBoxEl);
+      }
+      errBoxEl.style.color = isError ? '#ff6b6b' : '#7cfc00';
+      errBoxEl.textContent = '[v9-b] ' + msg;
     }
 
-    /**
-     * =========================================================================
-     * 【1. アルバム個別設定エリア】Aさん用 / Bさん用でここだけ書き換えてください
-     * =========================================================================
-     */
+    function dbgLog(msg) {
+      if (DEBUG_MODE) showBanner(msg, false);
+    }
+
+    window.addEventListener('error', (e) => {
+      showBanner('ERR: ' + (e.message || 'unknown'), true);
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+      showBanner('REJ: ' + (e.reason || 'unknown'), true);
+    });
+
+    const startOverlayEl = document.getElementById('start-overlay');
+    const startBtnEl = document.getElementById('start-btn');
+    const captureBtn = document.getElementById('capture-btn');
+
+    // スタートボタン処理を最優先で登録（後続処理のエラーで止まらない）
+    startBtnEl.addEventListener('click', () => {
+      startOverlayEl.style.display = 'none';
+      captureBtn.style.display = 'block';
+      try {
+        Object.values(audioPlayers).forEach((audioEl) => {
+          const p = audioEl.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              audioEl.pause();
+              audioEl.currentTime = 0;
+            }).catch(() => {});
+          }
+        });
+      } catch (e) {}
+    });
+
+    // 個別設定（Bさん用）
     const ALBUM_PROFILE = {
-      albumId: 'b',                                // Aさん用: 'a' / Bさん用: 'b'（localStorageキーの分離用）
-      frameTopText: 'Thank you for everything',    // 記念フレーム上部の英語
-      frameBottomTitle: 'SECRET AR ALBUM',         // 記念フレーム下部の左タイトル
-      secretTitle: 'ALL PAGES UNLOCKED',           // 全制覇モーダルの英語見出し
+      albumId: 'b',
+      frameTopText: 'Thank you for everything',
+      frameBottomTitle: 'SECRET AR ALBUM',
+      secretTitle: 'ALL PAGES UNLOCKED',
       secretMessage: 'すべてのページを見つけてくれて<br>ありがとうございます。<br>後輩9人一同、先輩のこれからのご活躍を<br>心から応援しています。'
     };
 
-    const STORAGE_KEY_VISITED = `ar_album_visited_${ALBUM_PROFILE.albumId}`;
-    const STORAGE_KEY_SECRET  = `ar_album_secret_shown_${ALBUM_PROFILE.albumId}`;
+    const STORAGE_KEY_VISITED = 'ar_album_visited_' + ALBUM_PROFILE.albumId;
+    const STORAGE_KEY_SECRET = 'ar_album_secret_shown_' + ALBUM_PROFILE.albumId;
 
-    /**
-     * =========================================================================
-     * 【2. ページ構成エリア】全30ページ（ARターゲット16個・正方形1:1レイアウト）
-     * =========================================================================
-     */
+    // ページ構成（全16ターゲット）
     const ALBUM_CONFIG = [
-      // 【0】P.1 表紙（画像不要・高精細テキストカード＋紙吹雪）
       {
         index: 0,
         type: 'cover_text',
@@ -347,23 +353,19 @@
         subtitle: 'Special AR Edition',
         zOffset: 0.1
       },
-
-      // 【1】P.3 思い出①（初期・合宿）
       {
         index: 1,
         type: 'audio_text',
         audioSrc: './koumori.mp3',
         audioTitle: '思い出の曲①',
-        cardTitle: '',    // 改行を入れたい時だけ指定（空なら audioTitle を表示）
-        cardSub: '',      // 作曲者名などのサブ行（不要なら ''）
+        cardTitle: '',
+        cardSub: '',
         label: 'NOW PLAYING',
         trackNo: '01',
         progress: 0.36,
         loop: true,
         zOffset: 0.08
       },
-
-      // 【2】P.5 思い出③（本番・ステージ）
       {
         index: 2,
         type: 'audio_text',
@@ -377,69 +379,59 @@
         loop: true,
         zOffset: 0.08
       },
-
-      // 【3〜11】P.8〜P.24 後輩9人の個人メッセージ（bmsg1.png〜bmsg9.png）
-      { index: 3,  type: 'personal', image: `./${ALBUM_PROFILE.albumId}msg1.png`, zOffset: 0.08 },
-      { index: 4,  type: 'personal', image: `./${ALBUM_PROFILE.albumId}msg2.png`, zOffset: 0.08 },
-      { index: 5,  type: 'personal', image: `./${ALBUM_PROFILE.albumId}msg3.png`, zOffset: 0.08 },
-      { index: 6,  type: 'personal', image: `./${ALBUM_PROFILE.albumId}msg4.png`, zOffset: 0.08 },
-      { index: 7,  type: 'personal', image: `./${ALBUM_PROFILE.albumId}msg5.png`, zOffset: 0.08 },
-      { index: 8,  type: 'personal', image: `./${ALBUM_PROFILE.albumId}msg6.png`, zOffset: 0.08 },
-      { index: 9,  type: 'personal', image: `./${ALBUM_PROFILE.albumId}msg7.png`, zOffset: 0.08 },
-      { index: 10, type: 'personal', image: `./${ALBUM_PROFILE.albumId}msg8.png`, zOffset: 0.08 },
-      { index: 11, type: 'personal', image: `./${ALBUM_PROFILE.albumId}msg9.png`, zOffset: 0.08 },
-
-      // 【12】P.25 企画①：先輩の推しポイント（9件）
+      { index: 3,  type: 'personal', image: './' + ALBUM_PROFILE.albumId + 'msg1.png', zOffset: 0.08 },
+      { index: 4,  type: 'personal', image: './' + ALBUM_PROFILE.albumId + 'msg2.png', zOffset: 0.08 },
+      { index: 5,  type: 'personal', image: './' + ALBUM_PROFILE.albumId + 'msg3.png', zOffset: 0.08 },
+      { index: 6,  type: 'personal', image: './' + ALBUM_PROFILE.albumId + 'msg4.png', zOffset: 0.08 },
+      { index: 7,  type: 'personal', image: './' + ALBUM_PROFILE.albumId + 'msg5.png', zOffset: 0.08 },
+      { index: 8,  type: 'personal', image: './' + ALBUM_PROFILE.albumId + 'msg6.png', zOffset: 0.08 },
+      { index: 9,  type: 'personal', image: './' + ALBUM_PROFILE.albumId + 'msg7.png', zOffset: 0.08 },
+      { index: 10, type: 'personal', image: './' + ALBUM_PROFILE.albumId + 'msg8.png', zOffset: 0.08 },
+      { index: 11, type: 'personal', image: './' + ALBUM_PROFILE.albumId + 'msg9.png', zOffset: 0.08 },
       {
         index: 12,
         type: 'popup_text',
         items: [
-          { text: 'チェロを弾く時のオーラ',               author: '', x: -0.32, y:  0.24, w: 0.30, delay: 150 },
-          { text: '笑顔が素敵',                           author: '', x:  0.00, y:  0.24, w: 0.30, delay: 300 },
-          { text: 'チェロがとても上手',                   author: '', x:  0.32, y:  0.24, w: 0.30, delay: 450 },
-          { text: '後輩思いで、\n面倒見がいい',           author: '', x: -0.32, y:  0.00, w: 0.30, delay: 600 },
-          { text: '昼夜逆転してるところ',                 author: '', x:  0.00, y:  0.00, w: 0.30, delay: 750 },
-          { text: '話し出したら止まらない',               author: '', x:  0.32, y:  0.00, w: 0.30, delay: 900 },
-          { text: '話がめっちゃおもろい',                 author: '', x: -0.32, y: -0.24, w: 0.30, delay: 1050 },
+          { text: 'チェロを弾く時のオーラ', author: '', x: -0.32, y:  0.24, w: 0.30, delay: 150 },
+          { text: '笑顔が素敵', author: '', x:  0.00, y:  0.24, w: 0.30, delay: 300 },
+          { text: 'チェロがとても上手', author: '', x:  0.32, y:  0.24, w: 0.30, delay: 450 },
+          { text: '後輩思いで、\n面倒見がいい', author: '', x: -0.32, y:  0.00, w: 0.30, delay: 600 },
+          { text: '昼夜逆転してるところ', author: '', x:  0.00, y:  0.00, w: 0.30, delay: 750 },
+          { text: '話し出したら止まらない', author: '', x:  0.32, y:  0.00, w: 0.30, delay: 900 },
+          { text: '話がめっちゃおもろい', author: '', x: -0.32, y: -0.24, w: 0.30, delay: 1050 },
           { text: '合奏の休憩時間にいつも\nパンを食べているところ', author: '', x:  0.00, y: -0.24, w: 0.30, delay: 1200 },
-          { text: '冷静さと\nズバズバ言うところ',         author: '', x:  0.32, y: -0.24, w: 0.30, delay: 1350 }
+          { text: '冷静さと\nズバズバ言うところ', author: '', x:  0.32, y: -0.24, w: 0.30, delay: 1350 }
         ]
       },
-
-      // 【13】P.26 企画②：先輩の未来予想図（8件）
       {
         index: 13,
         type: 'popup_text',
         items: [
-          { text: '偉人',                                 author: '', x: -0.32, y:  0.24, w: 0.30, delay: 150 },
-          { text: '部屋の隅っこの角まで\n掃除してそう',   author: '', x:  0.00, y:  0.24, w: 0.30, delay: 300 },
-          { text: 'キャリアウーマン',                     author: '', x:  0.32, y:  0.24, w: 0.30, delay: 450 },
-          { text: 'キャリアウーマン',                     author: '', x: -0.24, y:  0.00, w: 0.34, delay: 600 },
-          { text: 'キャリアウーマン',                     author: '', x:  0.24, y:  0.00, w: 0.34, delay: 750 },
-          { text: '旦那さんに\n尻敷いてそう',             author: '', x: -0.32, y: -0.24, w: 0.30, delay: 900 },
-          { text: 'バリキャリ',                           author: '', x:  0.00, y: -0.24, w: 0.30, delay: 1050 },
-          { text: '大企業で活躍してそう',                 author: '', x:  0.32, y: -0.24, w: 0.30, delay: 1200 }
+          { text: '偉人', author: '', x: -0.32, y:  0.24, w: 0.30, delay: 150 },
+          { text: '部屋の隅っこの角まで\n掃除してそう', author: '', x:  0.00, y:  0.24, w: 0.30, delay: 300 },
+          { text: 'キャリアウーマン', author: '', x:  0.32, y:  0.24, w: 0.30, delay: 450 },
+          { text: 'キャリアウーマン', author: '', x: -0.24, y:  0.00, w: 0.34, delay: 600 },
+          { text: 'キャリアウーマン', author: '', x:  0.24, y:  0.00, w: 0.34, delay: 750 },
+          { text: '旦那さんに\n尻敷いてそう', author: '', x: -0.32, y: -0.24, w: 0.30, delay: 900 },
+          { text: 'バリキャリ', author: '', x:  0.00, y: -0.24, w: 0.30, delay: 1050 },
+          { text: '大企業で活躍してそう', author: '', x:  0.32, y: -0.24, w: 0.30, delay: 1200 }
         ]
       },
-
-      // 【14】P.27 企画③：一番の思い出（9件）
       {
         index: 14,
         type: 'popup_text',
         items: [
-          { text: 'こうもりの個人練',                     author: '', x: -0.32, y:  0.24, w: 0.30, delay: 150 },
-          { text: '合宿前の買い出し',                     author: '', x:  0.00, y:  0.24, w: 0.30, delay: 300 },
-          { text: '合宿の行きのバス',                     author: '', x:  0.32, y:  0.24, w: 0.30, delay: 450 },
-          { text: '合宿の帰りのバス',                     author: '', x: -0.32, y:  0.00, w: 0.30, delay: 600 },
+          { text: 'こうもりの個人練', author: '', x: -0.32, y:  0.24, w: 0.30, delay: 150 },
+          { text: '合宿前の買い出し', author: '', x:  0.00, y:  0.24, w: 0.30, delay: 300 },
+          { text: '合宿の行きのバス', author: '', x:  0.32, y:  0.24, w: 0.30, delay: 450 },
+          { text: '合宿の帰りのバス', author: '', x: -0.32, y:  0.00, w: 0.30, delay: 600 },
           { text: '一人暮らしで食べる量が\n減ったのが同じだったこと', author: '', x:  0.00, y:  0.00, w: 0.30, delay: 750 },
-          { text: 'BBQ',                                  author: '', x:  0.32, y:  0.00, w: 0.30, delay: 900 },
+          { text: 'BBQ', author: '', x:  0.32, y:  0.00, w: 0.30, delay: 900 },
           { text: '阪急六甲からJRまで\n一緒に歩いたこと', author: '', x: -0.32, y: -0.24, w: 0.30, delay: 1050 },
-          { text: '変な人だと言われたこと',               author: '', x:  0.00, y: -0.24, w: 0.30, delay: 1200 },
+          { text: '変な人だと言われたこと', author: '', x:  0.00, y: -0.24, w: 0.30, delay: 1200 },
           { text: 'カラオケでアンサンブルの練習、\nのつもりがほとんどおしゃべりしてたこと！', author: '', x:  0.32, y: -0.24, w: 0.30, delay: 1350 }
         ]
       },
-
-      // 【15】P.28 集合写真フィナーレ（全員ボイス再生＋高精細音楽カード）
       {
         index: 15,
         type: 'audio_text',
@@ -455,9 +447,6 @@
       }
     ];
 
-    // =========================================================================
-    // システム自動構築ロジック
-    // =========================================================================
     const sceneEl = document.getElementById('ar-scene');
     const assetsEl = document.getElementById('ar-assets');
     const audioBadge = document.getElementById('audio-badge');
@@ -465,7 +454,6 @@
     const foundCountEl = document.getElementById('found-count');
     const totalCountEl = document.getElementById('total-count');
     const secretModal = document.getElementById('secret-modal');
-    const captureBtn = document.getElementById('capture-btn');
     const flashOverlay = document.getElementById('flash-overlay');
     const photoModal = document.getElementById('photo-modal');
     const capturedImg = document.getElementById('captured-img');
@@ -476,11 +464,16 @@
     const totalPages = ALBUM_CONFIG.length;
     totalCountEl.textContent = totalPages;
 
-    const audioPlayers = {};
+    function getThree() {
+      return (window.AFRAME && window.AFRAME.THREE) ? window.AFRAME.THREE : window.THREE;
+    }
+
     function stopAllAudio() {
       Object.values(audioPlayers).forEach((a) => {
-        a.pause();
-        a.currentTime = 0;
+        try {
+          a.pause();
+          a.currentTime = 0;
+        } catch (e) {}
       });
       audioBadge.style.display = 'none';
     }
@@ -488,11 +481,10 @@
     let visitedSet = new Set();
     let secretShown = false;
     try {
-      visitedSet = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY_VISITED) || '[]'));
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_VISITED) || '[]');
+      if (Array.isArray(saved)) visitedSet = new Set(saved);
       secretShown = localStorage.getItem(STORAGE_KEY_SECRET) === 'true';
-    } catch (e) {
-      dbgLog(`STORAGE SKIP: ${e.message}`);
-    }
+    } catch (e) {}
     foundCountEl.textContent = visitedSet.size;
 
     function markPageVisited(idx) {
@@ -508,9 +500,7 @@
           try {
             localStorage.setItem(STORAGE_KEY_SECRET, 'true');
           } catch (e) {}
-          setTimeout(() => {
-            secretModal.style.display = 'flex';
-          }, 1800);
+          setTimeout(() => { secretModal.style.display = 'flex'; }, 1800);
         }
       }
     }
@@ -519,19 +509,19 @@
       secretModal.style.display = 'none';
     });
 
-    // シャッターボタン：カメラ映像＋AR描画＋記念フレームを自動合成
     captureBtn.addEventListener('click', () => {
       const video = document.querySelector('video');
       const arCanvas = sceneEl.canvas;
-      if (!video || !arCanvas) return;
+      if (!video || !arCanvas || !arCanvas.width || !arCanvas.height) return;
 
       flashOverlay.style.opacity = '0.85';
       setTimeout(() => { flashOverlay.style.opacity = '0'; }, 120);
 
-      // preserveDrawingBufferに頼らず直前に最新フレームを描画して合成
-      if (sceneEl.renderer && sceneEl.object3D && sceneEl.camera) {
-        sceneEl.renderer.render(sceneEl.object3D, sceneEl.camera);
-      }
+      try {
+        if (sceneEl.renderer && sceneEl.object3D && sceneEl.camera) {
+          sceneEl.renderer.render(sceneEl.object3D, sceneEl.camera);
+        }
+      } catch (e) {}
 
       const cw = arCanvas.width;
       const ch = arCanvas.height;
@@ -581,29 +571,28 @@
 
       ctx.textAlign = 'center';
       ctx.fillStyle = '#e6c27a';
-      ctx.font = `${Math.round(baseSize * 0.068)}px "Great Vibes", cursive`;
+      ctx.font = Math.round(baseSize * 0.068) + 'px "Great Vibes", cursive';
       ctx.fillText(ALBUM_PROFILE.frameTopText, cw / 2, padInner + Math.round(baseSize * 0.09));
 
       ctx.textAlign = 'left';
       ctx.fillStyle = '#f8f5ee';
-      ctx.font = `600 ${Math.round(baseSize * 0.032)}px "Cinzel", serif`;
+      ctx.font = '600 ' + Math.round(baseSize * 0.032) + 'px "Cinzel", serif';
       ctx.fillText(ALBUM_PROFILE.frameBottomTitle, padInner + Math.round(baseSize * 0.035), ch - padInner - Math.round(baseSize * 0.035));
 
       const now = new Date();
       const yyyy = now.getFullYear();
       const mm = String(now.getMonth() + 1).padStart(2, '0');
       const dd = String(now.getDate()).padStart(2, '0');
-      const dateStr = `${yyyy}.${mm}.${dd}`;
 
       ctx.textAlign = 'right';
       ctx.fillStyle = '#e6c27a';
-      ctx.font = `600 ${Math.round(baseSize * 0.03)}px "Cinzel", serif`;
-      ctx.fillText(dateStr, cw - padInner - Math.round(baseSize * 0.035), ch - padInner - Math.round(baseSize * 0.035));
+      ctx.font = '600 ' + Math.round(baseSize * 0.03) + 'px "Cinzel", serif';
+      ctx.fillText(yyyy + '.' + mm + '.' + dd, cw - padInner - Math.round(baseSize * 0.035), ch - padInner - Math.round(baseSize * 0.035));
 
       const dataURL = outCanvas.toDataURL('image/png');
       capturedImg.src = dataURL;
       downloadLink.href = dataURL;
-      downloadLink.download = `ar-album-${ALBUM_PROFILE.albumId}-${yyyy}${mm}${dd}-${Date.now()}.png`;
+      downloadLink.download = 'ar-album-' + ALBUM_PROFILE.albumId + '-' + yyyy + mm + dd + '-' + Date.now() + '.png';
       photoModal.style.display = 'flex';
     });
 
@@ -614,7 +603,7 @@
     let assetIdCounter = 0;
 
     function createAutoAspectImage(src, width, x, y, z) {
-      const assetId = `asset-img-${assetIdCounter++}`;
+      const assetId = 'asset-img-' + assetIdCounter++;
       const imgAsset = document.createElement('img');
       imgAsset.id = assetId;
       imgAsset.crossOrigin = 'anonymous';
@@ -624,14 +613,13 @@
       const aImg = document.createElement('a-image');
       aImg.setAttribute('width', width);
       aImg.setAttribute('height', width);
-      aImg.setAttribute('position', `${x} ${y} ${z}`);
-      aImg.setAttribute('material', `src: #${assetId}; shader: flat; transparent: true; alphaTest: 0.01; side: double;`);
+      aImg.setAttribute('position', x + ' ' + y + ' ' + z);
+      aImg.setAttribute('material', 'src: #' + assetId + '; shader: flat; transparent: true; alphaTest: 0.01; side: double;');
       aImg.setAttribute('visible', 'false');
 
       const applyAspect = () => {
         if (imgAsset.naturalWidth && imgAsset.naturalHeight) {
-          const aspect = imgAsset.naturalHeight / imgAsset.naturalWidth;
-          aImg.setAttribute('height', width * aspect);
+          aImg.setAttribute('height', width * (imgAsset.naturalHeight / imgAsset.naturalWidth));
         }
       };
       imgAsset.addEventListener('load', applyAspect);
@@ -653,66 +641,23 @@
       ctx.closePath();
     }
 
-    // 企画カード用：遅延生成（targetFound時）＋512x256＋setObject3D方式
-    function createTextCardImage(text, author, width, x, y, z) {
+    function buildCanvasCardEntity(cw, ch, width, x, y, z, drawFn, fontLoads, floatAnim) {
       const el = document.createElement('a-entity');
-      el.setAttribute('position', `${x} ${y} ${z}`);
+      el.setAttribute('position', x + ' ' + y + ' ' + z);
       el.setAttribute('visible', 'false');
 
       let built = false;
       el._ensureCardReady = function () {
         if (built) return true;
         try {
-          const T = (window.AFRAME && AFRAME.THREE) ? AFRAME.THREE : THREE;
+          const T = getThree();
+          if (!T) throw new Error('THREE unavailable');
+
           const canvas = document.createElement('canvas');
-          canvas.width = 512;
-          canvas.height = 256;
+          canvas.width = cw;
+          canvas.height = ch;
           const ctx = canvas.getContext('2d');
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-          drawRoundRectPath(ctx, 10, 10, canvas.width - 20, canvas.height - 20, 20);
-          ctx.fillStyle = '#141418';
-          ctx.fill();
-          ctx.strokeStyle = '#E6C27A';
-          ctx.lineWidth = 8;
-          ctx.stroke();
-
-          drawRoundRectPath(ctx, 22, 22, canvas.width - 44, canvas.height - 44, 14);
-          ctx.strokeStyle = 'rgba(230, 194, 122, 0.45)';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-
-          const lines = String(text).split('\n');
-          const maxWidth = canvas.width - 68;
-          const fontFamily = '"Hiragino Mincho ProN", "Yu Mincho", "Shippori Mincho", serif';
-          let fontSize = 64;
-          while (fontSize > 18) {
-            ctx.font = `bold ${fontSize}px ${fontFamily}`;
-            const fitsAll = lines.every((line) => ctx.measureText(line).width <= maxWidth);
-            if (fitsAll) break;
-            fontSize -= 2;
-          }
-          const maxTextHeight = canvas.height - (author ? 96 : 64);
-          if (lines.length * fontSize * 1.35 > maxTextHeight) {
-            fontSize = Math.max(18, Math.floor(maxTextHeight / (lines.length * 1.35)));
-            ctx.font = `bold ${fontSize}px ${fontFamily}`;
-          }
-          const lineHeight = Math.round(fontSize * 1.35);
-
-          ctx.fillStyle = '#FFFFFF';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          const startY = (canvas.height - (author ? 24 : 0)) / 2 - ((lines.length - 1) * lineHeight) / 2;
-          lines.forEach((line, i) => {
-            ctx.fillText(line, canvas.width / 2, startY + i * lineHeight, maxWidth);
-          });
-
-          if (author) {
-            ctx.fillStyle = '#E6C27A';
-            ctx.font = `bold 22px ${fontFamily}`;
-            ctx.textAlign = 'right';
-            ctx.fillText(`— ${author}`, canvas.width - 36, canvas.height - 34, maxWidth);
-          }
+          drawFn(ctx, cw, ch);
 
           const texture = new T.CanvasTexture(canvas);
           texture.minFilter = T.LinearFilter;
@@ -725,27 +670,96 @@
           }
           texture.needsUpdate = true;
 
-          const height = width * (canvas.height / canvas.width);
-          const geometry = new T.PlaneGeometry(width, height);
-          const material = new T.MeshBasicMaterial({
-            map: texture,
-            color: 0xffffff,
-            transparent: true,
-            alphaTest: 0.05,
-            depthWrite: true,
-            side: T.DoubleSide
-          });
-          const mesh = new T.Mesh(geometry, material);
+          const mesh = new T.Mesh(
+            new T.PlaneGeometry(width, width * (ch / cw)),
+            new T.MeshBasicMaterial({
+              map: texture,
+              color: 0xffffff,
+              transparent: true,
+              alphaTest: 0.05,
+              depthWrite: true,
+              side: T.DoubleSide
+            })
+          );
           el.setObject3D('mesh', mesh);
           built = true;
+
+          if (document.fonts && fontLoads && fontLoads.length > 0) {
+            Promise.all(fontLoads.map(([spec, sample]) =>
+              document.fonts.load(spec, sample || undefined).catch(() => {})
+            )).then(() => {
+              drawFn(ctx, cw, ch);
+              texture.needsUpdate = true;
+            }).catch(() => {});
+          }
           return true;
         } catch (err) {
-          dbgLog(`CARD ERR: ${err.message}`);
+          showBanner('CARD ERR: ' + err.message, true);
           return false;
         }
       };
 
+      if (floatAnim) {
+        el.setAttribute('animation__float', {
+          property: 'position',
+          from: x + ' ' + (y - 0.01) + ' ' + z,
+          to: x + ' ' + (y + 0.012) + ' ' + z,
+          dur: 2800,
+          dir: 'alternate',
+          easing: 'easeInOutSine',
+          loop: true
+        });
+      }
       return el;
+    }
+
+    function createTextCardImage(text, author, width, x, y, z) {
+      const drawFn = (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        drawRoundRectPath(ctx, 10, 10, w - 20, h - 20, 20);
+        ctx.fillStyle = '#141418';
+        ctx.fill();
+        ctx.strokeStyle = '#E6C27A';
+        ctx.lineWidth = 8;
+        ctx.stroke();
+
+        drawRoundRectPath(ctx, 22, 22, w - 44, h - 44, 14);
+        ctx.strokeStyle = 'rgba(230, 194, 122, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        const lines = String(text).split('\n');
+        const maxWidth = w - 68;
+        const fontFamily = '"Hiragino Mincho ProN", "Yu Mincho", "Shippori Mincho", serif';
+        let fontSize = 64;
+        while (fontSize > 16) {
+          ctx.font = 'bold ' + fontSize + 'px ' + fontFamily;
+          if (lines.every((line) => ctx.measureText(line).width <= maxWidth)) break;
+          fontSize -= 2;
+        }
+        const maxTextHeight = h - (author ? 96 : 64);
+        if (lines.length * fontSize * 1.35 > maxTextHeight) {
+          fontSize = Math.max(16, Math.floor(maxTextHeight / (lines.length * 1.35)));
+          ctx.font = 'bold ' + fontSize + 'px ' + fontFamily;
+        }
+        const lineHeight = Math.round(fontSize * 1.35);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const startY = (h - (author ? 24 : 0)) / 2 - ((lines.length - 1) * lineHeight) / 2;
+        lines.forEach((line, i) => {
+          ctx.fillText(line, w / 2, startY + i * lineHeight, maxWidth);
+        });
+
+        if (author) {
+          ctx.fillStyle = '#E6C27A';
+          ctx.font = 'bold 22px ' + fontFamily;
+          ctx.textAlign = 'right';
+          ctx.fillText('— ' + author, w - 36, h - 34, maxWidth);
+        }
+      };
+      return buildCanvasCardEntity(512, 256, width, x, y, z, drawFn, null, false);
     }
 
     function measureTrackedText(ctx, text, tracking) {
@@ -759,7 +773,7 @@
       return total;
     }
 
-    function drawTrackedText(ctx, text, x, y, tracking, align = 'center') {
+    function drawTrackedText(ctx, text, x, y, tracking, align) {
       if (!text) return;
       const chars = [...text];
       const totalWidth = measureTrackedText(ctx, text, tracking);
@@ -776,79 +790,7 @@
       ctx.textAlign = prevAlign;
     }
 
-    function buildFancyCardEntity(cw, ch, width, x, y, z, drawFn, fontLoads = [], floatAnim = true) {
-      const el = document.createElement('a-entity');
-      el.setAttribute('position', `${x} ${y} ${z}`);
-      el.setAttribute('visible', 'false');
-
-      let built = false;
-      el._ensureCardReady = function () {
-        if (built) return true;
-        try {
-          const T = (window.AFRAME && AFRAME.THREE) ? AFRAME.THREE : THREE;
-          const canvas = document.createElement('canvas');
-          canvas.width = cw;
-          canvas.height = ch;
-          const ctx = canvas.getContext('2d');
-
-          drawFn(ctx, cw, ch);
-
-          const texture = new T.CanvasTexture(canvas);
-          texture.minFilter = T.LinearFilter;
-          texture.magFilter = T.LinearFilter;
-          texture.wrapS = T.ClampToEdgeWrapping;
-          texture.wrapT = T.ClampToEdgeWrapping;
-          texture.generateMipmaps = false;
-          if ('SRGBColorSpace' in T && T.SRGBColorSpace) {
-            texture.colorSpace = T.SRGBColorSpace;
-          }
-          texture.needsUpdate = true;
-
-          const height = width * (ch / cw);
-          const geometry = new T.PlaneGeometry(width, height);
-          const material = new T.MeshBasicMaterial({
-            map: texture,
-            color: 0xffffff,
-            transparent: true,
-            alphaTest: 0.05,
-            depthWrite: true,
-            side: T.DoubleSide
-          });
-          const mesh = new T.Mesh(geometry, material);
-          el.setObject3D('mesh', mesh);
-          built = true;
-
-          // Webフォント（日本語サブセット含む）の読込完了後に自動再描画
-          if (document.fonts && fontLoads.length > 0) {
-            Promise.all(fontLoads.map(([spec, sample]) =>
-              document.fonts.load(spec, sample || undefined).catch(() => {})
-            )).then(() => {
-              drawFn(ctx, cw, ch);
-              texture.needsUpdate = true;
-            }).catch(() => {});
-          }
-          return true;
-        } catch (err) {
-          dbgLog(`FANCY CARD ERR: ${err.message}`);
-          return false;
-        }
-      };
-
-      if (floatAnim) {
-        el.setAttribute('animation__float', {
-          property: 'position',
-          from: `${x} ${y - 0.01} ${z}`,
-          to: `${x} ${y + 0.012} ${z}`,
-          dur: 2800,
-          dir: 'alternate',
-          easing: 'easeInOutSine',
-          loop: true
-        });
-      }
-      return el;
-    }
-
-    function createCoverCard(page, width = 0.94) {
+    function createCoverCard(page, width) {
       const eyebrow = String(page.eyebrow || '');
       const title = String(page.title || 'GRADUATION ALBUM');
       const subtitle = String(page.subtitle || '');
@@ -863,7 +805,6 @@
         bgGrad.addColorStop(1, 'rgba(15, 15, 19, 0.96)');
         ctx.fillStyle = bgGrad;
         ctx.fill();
-
         ctx.strokeStyle = 'rgba(230, 194, 122, 0.88)';
         ctx.lineWidth = 3;
         ctx.stroke();
@@ -877,13 +818,7 @@
         const arm = 18;
         ctx.strokeStyle = '#E6C27A';
         ctx.lineWidth = 2;
-        const corners = [
-          [pad, pad, 1, 1],
-          [w - pad, pad, -1, 1],
-          [pad, h - pad, 1, -1],
-          [w - pad, h - pad, -1, -1]
-        ];
-        corners.forEach(([cx, cy, dx, dy]) => {
+        [[pad, pad, 1, 1], [w - pad, pad, -1, 1], [pad, h - pad, 1, -1], [w - pad, h - pad, -1, -1]].forEach(([cx, cy, dx, dy]) => {
           ctx.beginPath();
           ctx.moveTo(cx + arm * dx, cy);
           ctx.lineTo(cx, cy);
@@ -900,7 +835,7 @@
         if (eyebrow) {
           let eyeSize = 58;
           while (eyeSize > 26) {
-            ctx.font = `400 ${eyeSize}px "Great Vibes", cursive`;
+            ctx.font = '400 ' + eyeSize + 'px "Great Vibes", cursive';
             if (ctx.measureText(eyebrow).width <= w - 160) break;
             eyeSize -= 2;
           }
@@ -914,7 +849,7 @@
         let titleSize = 60;
         let tracking = 7;
         while (titleSize > 24) {
-          ctx.font = `700 ${titleSize}px "Cinzel", serif`;
+          ctx.font = '700 ' + titleSize + 'px "Cinzel", serif';
           tracking = 7 * (titleSize / 60);
           if (measureTrackedText(ctx, title, tracking) <= w - 160) break;
           titleSize -= 2;
@@ -959,7 +894,7 @@
           let subSize = 28;
           let subTrack = 3;
           while (subSize > 16) {
-            ctx.font = `500 ${subSize}px "Shippori Mincho", "Hiragino Mincho ProN", serif`;
+            ctx.font = '500 ' + subSize + 'px "Shippori Mincho", "Hiragino Mincho ProN", serif';
             subTrack = 3 * (subSize / 28);
             if (measureTrackedText(ctx, subtitle, subTrack) <= w - 180) break;
             subSize -= 2;
@@ -968,19 +903,17 @@
           ctx.textBaseline = 'middle';
           drawTrackedText(ctx, subtitle, cx, 382, subTrack, 'center');
         }
-
         ctx.restore();
       };
 
-      const fontLoads = [
+      return buildCanvasCardEntity(1024, 512, width, 0, 0, page.zOffset || 0.1, drawFn, [
         ['400 58px "Great Vibes"', eyebrow],
         ['700 60px "Cinzel"', title],
         ['500 28px "Shippori Mincho"', subtitle]
-      ];
-      return buildFancyCardEntity(1024, 512, width, 0, 0, page.zOffset || 0.1, drawFn, fontLoads, true);
+      ], true);
     }
 
-    function createMusicCard(page, width = 0.86) {
+    function createMusicCard(page, width) {
       const label = String(page.label || 'NOW PLAYING');
       const trackNo = String(page.trackNo || '');
       const title = String(page.cardTitle || page.audioTitle || 'BGM');
@@ -998,7 +931,6 @@
         bgGrad.addColorStop(1, 'rgba(15, 15, 19, 0.96)');
         ctx.fillStyle = bgGrad;
         ctx.fill();
-
         ctx.strokeStyle = 'rgba(230, 194, 122, 0.85)';
         ctx.lineWidth = 2.5;
         ctx.stroke();
@@ -1010,18 +942,16 @@
 
         const discX = 192;
         const discY = h / 2;
-        const discR = 104;
-
         ctx.fillStyle = '#0D0D11';
         ctx.beginPath();
-        ctx.arc(discX, discY, discR, 0, Math.PI * 2);
+        ctx.arc(discX, discY, 104, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = 'rgba(230, 194, 122, 0.72)';
         ctx.lineWidth = 2;
         ctx.stroke();
 
         [88, 72, 56].forEach((r, idx) => {
-          ctx.strokeStyle = `rgba(230, 194, 122, ${idx === 1 ? 0.28 : 0.16})`;
+          ctx.strokeStyle = 'rgba(230, 194, 122, ' + (idx === 1 ? 0.28 : 0.16) + ')';
           ctx.lineWidth = 1.2;
           ctx.beginPath();
           ctx.arc(discX, discY, r, 0, Math.PI * 2);
@@ -1064,14 +994,12 @@
         const rightX = 946;
         const maxW = rightX - leftX;
 
-        const barHeights = [10, 22, 13, 26];
         ctx.fillStyle = '#E6C27A';
-        barHeights.forEach((bh, i) => {
+        [10, 22, 13, 26].forEach((bh, i) => {
           drawRoundRectPath(ctx, leftX + i * 9, 160 - bh, 4, bh, 2);
           ctx.fill();
         });
 
-        ctx.fillStyle = '#E6C27A';
         ctx.font = '600 22px "Cinzel", serif';
         ctx.textBaseline = 'middle';
         drawTrackedText(ctx, label, leftX + 46, 148, 4, 'left');
@@ -1084,9 +1012,8 @@
 
         const lines = title.split('\n');
         let titleSize = lines.length > 1 ? 40 : 48;
-        const minFont = 24;
-        while (titleSize > minFont) {
-          ctx.font = `700 ${titleSize}px "Shippori Mincho", "Hiragino Mincho ProN", serif`;
+        while (titleSize > 24) {
+          ctx.font = '700 ' + titleSize + 'px "Shippori Mincho", "Hiragino Mincho ProN", serif';
           if (lines.every((l) => ctx.measureText(l).width <= maxW)) break;
           titleSize -= 2;
         }
@@ -1135,16 +1062,14 @@
         ctx.font = '600 15px "Cinzel", serif';
         ctx.textBaseline = 'middle';
         drawTrackedText(ctx, badgeText, leftX, 398, 3, 'left');
-
         ctx.restore();
       };
 
-      const fontLoads = [
-        ['600 22px "Cinzel"', `${label} ${trackNo} ${badgeText}`],
+      return buildCanvasCardEntity(1024, 512, width, 0, 0, page.zOffset || 0.08, drawFn, [
+        ['600 22px "Cinzel"', label + ' ' + trackNo + ' ' + badgeText],
         ['700 48px "Shippori Mincho"', title],
         ['500 24px "Shippori Mincho"', subtitle]
-      ];
-      return buildFancyCardEntity(1024, 512, width, 0, 0, page.zOffset || 0.08, drawFn, fontLoads, true);
+      ], true);
     }
 
     function createConfettiGroup() {
@@ -1156,25 +1081,22 @@
         const startY = 0.35 + Math.random() * 0.25;
         const startZ = 0.05 + Math.random() * 0.15;
         const endY = -0.48 - Math.random() * 0.1;
-        const dur = 2200 + Math.random() * 1500;
-        const color = colors[i % colors.length];
-
         piece.setAttribute('width', '0.03');
         piece.setAttribute('height', '0.016');
-        piece.setAttribute('color', color);
+        piece.setAttribute('color', colors[i % colors.length]);
         piece.setAttribute('material', 'shader: flat; side: double;');
-        piece.setAttribute('position', `${startX} ${startY} ${startZ}`);
+        piece.setAttribute('position', startX + ' ' + startY + ' ' + startZ);
         piece.setAttribute('animation__fall', {
           property: 'position',
-          from: `${startX} ${startY} ${startZ}`,
-          to: `${startX + (Math.random() - 0.5) * 0.18} ${endY} ${startZ}`,
-          dur: dur,
+          from: startX + ' ' + startY + ' ' + startZ,
+          to: (startX + (Math.random() - 0.5) * 0.18) + ' ' + endY + ' ' + startZ,
+          dur: 2200 + Math.random() * 1500,
           loop: true,
           easing: 'linear'
         });
         piece.setAttribute('animation__spin', {
           property: 'rotation',
-          to: `${Math.random() * 360} ${Math.random() * 360} 360`,
+          to: (Math.random() * 360) + ' ' + (Math.random() * 360) + ' 360',
           dur: 1200 + Math.random() * 800,
           loop: true,
           easing: 'linear'
@@ -1185,122 +1107,116 @@
     }
 
     ALBUM_CONFIG.forEach((page) => {
-      const targetEntity = document.createElement('a-entity');
-      targetEntity.setAttribute('mindar-image-target', `targetIndex: ${page.index}`);
+      try {
+        const targetEntity = document.createElement('a-entity');
+        targetEntity.setAttribute('mindar-image-target', 'targetIndex: ' + page.index);
 
-      if (page.type === 'cover_text') {
-        const titleEl = createCoverCard(page, 0.94);
-        const confetti = createConfettiGroup();
-        confetti.setAttribute('visible', 'false');
-        targetEntity.appendChild(titleEl);
-        targetEntity.appendChild(confetti);
-
-        targetEntity.addEventListener('targetFound', () => {
-          markPageVisited(page.index);
-          const ok = titleEl._ensureCardReady();
-          confetti.setAttribute('visible', 'true');
-          titleEl.setAttribute('visible', 'true');
-          dbgLog(`FOUND idx=${page.index} type=${page.type} ok=${ok}`);
-        });
-        targetEntity.addEventListener('targetLost', () => {
+        if (page.type === 'cover_text') {
+          const titleEl = createCoverCard(page, 0.94);
+          const confetti = createConfettiGroup();
           confetti.setAttribute('visible', 'false');
-          titleEl.setAttribute('visible', 'false');
-        });
+          targetEntity.appendChild(titleEl);
+          targetEntity.appendChild(confetti);
 
-      } else if (page.type === 'audio_text') {
-        const audioEl = new Audio(page.audioSrc);
-        audioEl.preload = 'auto';
-        audioEl.loop = Boolean(page.loop);
-        audioPlayers[page.index] = audioEl;
-
-        const cardEl = createMusicCard(page, 0.86);
-        targetEntity.appendChild(cardEl);
-
-        targetEntity.addEventListener('targetFound', () => {
-          markPageVisited(page.index);
-          stopAllAudio();
-          audioTitleText.textContent = page.audioTitle || 'BGM';
-          audioEl.play().catch(() => {});
-          audioBadge.style.display = 'block';
-          const ok = cardEl._ensureCardReady();
-          cardEl.setAttribute('visible', 'true');
-          dbgLog(`FOUND idx=${page.index} type=${page.type} ok=${ok}`);
-        });
-        targetEntity.addEventListener('targetLost', () => {
-          audioEl.pause();
-          audioBadge.style.display = 'none';
-          cardEl.setAttribute('visible', 'false');
-        });
-
-      } else if (page.type === 'personal') {
-        const msgImg = createAutoAspectImage(page.image, 0.95, 0, 0, page.zOffset);
-        targetEntity.appendChild(msgImg);
-
-        targetEntity.addEventListener('targetFound', () => {
-          markPageVisited(page.index);
-          msgImg.setAttribute('visible', 'true');
-          dbgLog(`FOUND idx=${page.index} type=${page.type}`);
-        });
-        targetEntity.addEventListener('targetLost', () => {
-          msgImg.setAttribute('visible', 'false');
-        });
-
-      } else if (page.type === 'popup_text') {
-        const popupEls = page.items.map((item) => {
-          const el = createTextCardImage(item.text, item.author, item.w, item.x, item.y, 0.08);
-          el.setAttribute('scale', '0.2 0.2 0.2');
-          targetEntity.appendChild(el);
-          return { el, delay: item.delay };
-        });
-
-        let timers = [];
-        targetEntity.addEventListener('targetFound', () => {
-          markPageVisited(page.index);
-          dbgLog(`FOUND idx=${page.index} type=${page.type} items=${popupEls.length}`);
-          popupEls.forEach(({ el, delay }) => {
-            const t = setTimeout(() => {
-              el._ensureCardReady();
-              el.setAttribute('visible', 'true');
-              el.setAttribute('animation__pop', {
-                property: 'scale', from: '0.2 0.2 0.2', to: '1 1 1', dur: 450, easing: 'easeOutBack'
-              });
-            }, delay);
-            timers.push(t);
+          targetEntity.addEventListener('targetFound', () => {
+            markPageVisited(page.index);
+            const ok = titleEl._ensureCardReady();
+            confetti.setAttribute('visible', 'true');
+            titleEl.setAttribute('visible', 'true');
+            dbgLog('FOUND idx=' + page.index + ' ok=' + ok);
           });
-        });
+          targetEntity.addEventListener('targetLost', () => {
+            confetti.setAttribute('visible', 'false');
+            titleEl.setAttribute('visible', 'false');
+          });
 
-        targetEntity.addEventListener('targetLost', () => {
-          timers.forEach((t) => clearTimeout(t));
-          timers = [];
-          popupEls.forEach(({ el }) => {
-            el.removeAttribute('animation__pop');
-            el.setAttribute('visible', 'false');
+        } else if (page.type === 'audio_text') {
+          let audioEl = null;
+          try {
+            audioEl = new Audio(page.audioSrc);
+            audioEl.preload = 'auto';
+            audioEl.loop = Boolean(page.loop);
+            audioPlayers[page.index] = audioEl;
+          } catch (e) {}
+
+          const cardEl = createMusicCard(page, 0.86);
+          targetEntity.appendChild(cardEl);
+
+          targetEntity.addEventListener('targetFound', () => {
+            markPageVisited(page.index);
+            stopAllAudio();
+            audioTitleText.textContent = page.audioTitle || 'BGM';
+            if (audioEl) audioEl.play().catch(() => {});
+            audioBadge.style.display = 'block';
+            const ok = cardEl._ensureCardReady();
+            cardEl.setAttribute('visible', 'true');
+            dbgLog('FOUND idx=' + page.index + ' ok=' + ok);
+          });
+          targetEntity.addEventListener('targetLost', () => {
+            if (audioEl) audioEl.pause();
+            audioBadge.style.display = 'none';
+            cardEl.setAttribute('visible', 'false');
+          });
+
+        } else if (page.type === 'personal') {
+          const msgImg = createAutoAspectImage(page.image, 0.95, 0, 0, page.zOffset);
+          targetEntity.appendChild(msgImg);
+
+          targetEntity.addEventListener('targetFound', () => {
+            markPageVisited(page.index);
+            msgImg.setAttribute('visible', 'true');
+            dbgLog('FOUND idx=' + page.index);
+          });
+          targetEntity.addEventListener('targetLost', () => {
+            msgImg.setAttribute('visible', 'false');
+          });
+
+        } else if (page.type === 'popup_text') {
+          const popupEls = page.items.map((item) => {
+            const el = createTextCardImage(item.text, item.author, item.w, item.x, item.y, 0.08);
             el.setAttribute('scale', '0.2 0.2 0.2');
+            targetEntity.appendChild(el);
+            return { el, delay: item.delay };
           });
-        });
-      }
 
-      sceneEl.appendChild(targetEntity);
+          let timers = [];
+          targetEntity.addEventListener('targetFound', () => {
+            markPageVisited(page.index);
+            dbgLog('FOUND idx=' + page.index + ' items=' + popupEls.length);
+            popupEls.forEach(({ el, delay }) => {
+              const t = setTimeout(() => {
+                el._ensureCardReady();
+                el.setAttribute('visible', 'true');
+                el.setAttribute('animation__pop', {
+                  property: 'scale', from: '0.2 0.2 0.2', to: '1 1 1', dur: 450, easing: 'easeOutBack'
+                });
+              }, delay);
+              timers.push(t);
+            });
+          });
+          targetEntity.addEventListener('targetLost', () => {
+            timers.forEach((t) => clearTimeout(t));
+            timers = [];
+            popupEls.forEach(({ el }) => {
+              el.removeAttribute('animation__pop');
+              el.setAttribute('visible', 'false');
+              el.setAttribute('scale', '0.2 0.2 0.2');
+            });
+          });
+        }
+
+        sceneEl.appendChild(targetEntity);
+      } catch (err) {
+        showBanner('INIT idx=' + page.index + ' ERR: ' + err.message, true);
+      }
     });
 
     if (DEBUG_MODE) {
+      dbgLog('ready / AFRAME=' + Boolean(window.AFRAME) + ' THREE=' + Boolean(getThree()));
       sceneEl.addEventListener('renderstart', () => {
-        const ver = (window.AFRAME && AFRAME.version) || '?';
-        dbgLog(`renderstart / A-Frame ${ver}`);
+        dbgLog('renderstart / A-Frame ' + ((window.AFRAME && window.AFRAME.version) || '?'));
       });
     }
-
-    // スタートボタンで全音声をアンロック（iOS Safari対策）
-    document.getElementById('start-btn').addEventListener('click', () => {
-      document.getElementById('start-overlay').style.display = 'none';
-      captureBtn.style.display = 'block';
-      Object.values(audioPlayers).forEach((audioEl) => {
-        audioEl.play().then(() => {
-          audioEl.pause();
-          audioEl.currentTime = 0;
-        }).catch(() => {});
-      });
-    });
   </script>
 </body>
 </html>
