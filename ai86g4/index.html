@@ -243,4 +243,600 @@
     <div class="note">※光が反射して反応しにくい場合は、アルバムを少し傾けてかざしてね</div>
   </div>
 
-  <div id="progress-hud">
+  <div id="progress-hud">発見したページ: <span id="found-count">0</span> / <span id="total-count">16</span></div>
+  <div id="audio-badge">♪ 【<span id="audio-title-text">思い出のBGM</span>】を再生中...</div>
+  <button id="capture-btn" aria-label="記念撮影"></button>
+  <div id="flash-overlay"></div>
+
+  <div id="photo-modal">
+    <img id="captured-img" src="" alt="AR記念写真" />
+    <p class="hint">※iPhone等は画像を長押しして「写真に保存」もできます</p>
+    <div class="photo-actions">
+      <a id="download-link" href="#" download="ar-album-photo.png">保存する</a>
+      <button id="close-photo-btn">閉じる</button>
+    </div>
+  </div>
+
+  <div id="secret-modal">
+    <div class="secret-card">
+      <div class="en-sub">Congratulations</div>
+      <h3 id="secret-title">ALL PAGES UNLOCKED</h3>
+      <p id="secret-message"></p>
+      <button id="close-secret-btn">閉じる</button>
+    </div>
+  </div>
+
+  <a-scene
+    id="ar-scene"
+    mindar-image="imageTargetSrc: ./atargets.mind; uiScanning: yes; filterMinCF: 0.0001; filterBeta: 0.001;"
+    color-space="sRGB"
+    renderer="colorManagement: true; alpha: true;"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false"
+  >
+    <a-assets id="ar-assets"></a-assets>
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+  </a-scene>
+
+  <script>
+    // 正常に表示されたことを確認できたら false に書き換えてください
+    const DEBUG_MODE = true;
+    let dbgEl = null;
+    if (DEBUG_MODE) {
+      dbgEl = document.createElement('div');
+      dbgEl.style.cssText = 'position:fixed;top:52px;left:12px;right:12px;background:rgba(0,0,0,0.82);color:#7CFC00;font-family:monospace;font-size:11px;line-height:1.4;padding:6px 8px;border-radius:6px;z-index:2000;word-break:break-all;pointer-events:none;';
+      document.body.appendChild(dbgEl);
+    }
+    function dbgLog(msg) {
+      if (dbgEl) dbgEl.textContent = `[v8] ${msg}`;
+    }
+    if (DEBUG_MODE) {
+      const hasAframe = Boolean(window.AFRAME);
+      const hasThree = Boolean((window.AFRAME && AFRAME.THREE) || window.THREE);
+      dbgLog(`loaded / AFRAME=${hasAframe} THREE=${hasThree}`);
+      window.addEventListener('error', (e) => dbgLog(`ERR: ${e.message}`));
+      window.addEventListener('unhandledrejection', (e) => dbgLog(`REJ: ${e.reason}`));
+    }
+
+    const ALBUM_PROFILE = {
+      albumId: 'a',
+      frameTopText: 'Thank you for everything',
+      frameBottomTitle: 'SECRET AR ALBUM',
+      secretTitle: 'ALL PAGES UNLOCKED',
+      secretMessage: 'すべてのページを見つけてくれて<br>ありがとうございます。<br>後輩9人一同、先輩のこれからのご活躍を<br>心から応援しています。'
+    };
+
+    const STORAGE_KEY_VISITED = `ar_album_visited_${ALBUM_PROFILE.albumId}`;
+    const STORAGE_KEY_SECRET  = `ar_album_secret_shown_${ALBUM_PROFILE.albumId}`;
+
+    const ALBUM_CONFIG = [
+      // 【0】P.1 表紙（画像なし・テキストカード＋紙吹雪）
+      {
+        index: 0,
+        type: 'cover_text',
+        cardText: 'Graduation Album\nThank you for everything!',
+        zOffset: 0.1
+      },
+      // 【1】P.3 思い出①（テキストカード＋b24.mp3）
+      {
+        index: 1,
+        type: 'audio_text',
+        cardText: '♪ 思い出の曲①',
+        audioSrc: './b24.mp3',
+        audioTitle: '思い出の曲①',
+        loop: true,
+        zOffset: 0.08
+      },
+      // 【2】P.5 思い出③（テキストカード＋masq.mp3）
+      {
+        index: 2,
+        type: 'audio_text',
+        cardText: '♪ 思い出の曲②',
+        audioSrc: './masq.mp3',
+        audioTitle: '思い出の曲②',
+        loop: true,
+        zOffset: 0.08
+      },
+      // 【3〜11】P.8〜P.24 後輩9人の個人メッセージ
+      { index: 3,  type: 'personal', image: `./${ALBUM_PROFILE.albumId}msg1.png`, zOffset: 0.08 },
+      { index: 4,  type: 'personal', image: `./${ALBUM_PROFILE.albumId}msg2.png`, zOffset: 0.08 },
+      { index: 5,  type: 'personal', image: `./${ALBUM_PROFILE.albumId}msg3.png`, zOffset: 0.08 },
+      { index: 6,  type: 'personal', image: `./${ALBUM_PROFILE.albumId}msg4.png`, zOffset: 0.08 },
+      { index: 7,  type: 'personal', image: `./${ALBUM_PROFILE.albumId}msg5.png`, zOffset: 0.08 },
+      { index: 8,  type: 'personal', image: `./${ALBUM_PROFILE.albumId}msg6.png`, zOffset: 0.08 },
+      { index: 9,  type: 'personal', image: `./${ALBUM_PROFILE.albumId}msg7.png`, zOffset: 0.08 },
+      { index: 10, type: 'personal', image: `./${ALBUM_PROFILE.albumId}msg8.png`, zOffset: 0.08 },
+      { index: 11, type: 'personal', image: `./${ALBUM_PROFILE.albumId}msg9.png`, zOffset: 0.08 },
+
+      // 【12】P.25 企画①：先輩の推しポイント（13件）
+      {
+        index: 12,
+        type: 'popup_text',
+        items: [
+          { text: '常にテンションが一定',                 author: '', x: -0.34, y:  0.34, w: 0.32, delay: 100 },
+          { text: 'おでこ',                               author: '', x:  0.00, y:  0.34, w: 0.32, delay: 250 },
+          { text: '話しやすい',                           author: '', x:  0.34, y:  0.34, w: 0.32, delay: 400 },
+          { text: 'コミュ力が高い！',                     author: '', x: -0.34, y:  0.17, w: 0.32, delay: 550 },
+          { text: 'いっぱい話してくれる',                 author: '', x:  0.00, y:  0.17, w: 0.32, delay: 700 },
+          { text: '笑顔が素敵',                           author: '', x:  0.34, y:  0.17, w: 0.32, delay: 850 },
+          { text: '髪サラサラ',                           author: '', x: -0.34, y:  0.00, w: 0.32, delay: 1000 },
+          { text: 'めっちゃ優しい',                       author: '', x:  0.00, y:  0.00, w: 0.32, delay: 1150 },
+          { text: '的を得た正確な発言',                   author: '', x:  0.34, y:  0.00, w: 0.32, delay: 1300 },
+          { text: '小柄な体格とチェロの\n大きさとのギャップ', author: '', x: -0.34, y: -0.18, w: 0.32, delay: 1450 },
+          { text: '上品な関西弁',                         author: '', x:  0.00, y: -0.18, w: 0.32, delay: 1600 },
+          { text: '弾く時のきれいな姿勢',                 author: '', x:  0.34, y: -0.18, w: 0.32, delay: 1750 },
+          { text: '可憐で優しい雰囲気と\n力強い音色のギャップ', author: '', x:  0.00, y: -0.36, w: 0.46, delay: 1900 }
+        ]
+      },
+      // 【13】P.26 企画②：先輩の未来予想図（9件）
+      {
+        index: 13,
+        type: 'popup_text',
+        items: [
+          { text: '郊外の古民家に移住',                   author: '', x: -0.34, y:  0.24, w: 0.32, delay: 150 },
+          { text: '学者',                                 author: '', x:  0.00, y:  0.24, w: 0.32, delay: 300 },
+          { text: '男の子のお母さん',                     author: '', x:  0.34, y:  0.24, w: 0.32, delay: 450 },
+          { text: 'バリバリ研究してそう',                 author: '', x: -0.34, y:  0.00, w: 0.32, delay: 600 },
+          { text: '怒ったら子どもに\n恐れられるお母さん', author: '', x:  0.00, y:  0.00, w: 0.32, delay: 750 },
+          { text: 'ノーベル賞を取ると思う',               author: '', x:  0.34, y:  0.00, w: 0.32, delay: 900 },
+          { text: '教育ママ\n（娘はバイオリン）',         author: '', x: -0.34, y: -0.24, w: 0.32, delay: 1050 },
+          { text: 'いい感じの人と結婚して\nうまくいきそう', author: '', x:  0.00, y: -0.24, w: 0.32, delay: 1200 },
+          { text: '神大オケのコンサート\n最前列で見に来てくれそう', author: '', x:  0.34, y: -0.24, w: 0.32, delay: 1350 }
+        ]
+      },
+      // 【14】P.27 企画③：一番の思い出（7件）
+      {
+        index: 14,
+        type: 'popup_text',
+        items: [
+          { text: '合宿中にさらっとコツを\n教えてもらった', author: '', x: -0.34, y:  0.26, w: 0.32, delay: 150 },
+          { text: 'ドヴォ７',                             author: '', x:  0.00, y:  0.26, w: 0.32, delay: 350 },
+          { text: '一緒に舞台を見に行ったこと',           author: '', x:  0.34, y:  0.26, w: 0.32, delay: 550 },
+          { text: 'BBQ!',                                 author: '', x: -0.24, y:  0.00, w: 0.36, delay: 750 },
+          { text: 'BBQで一緒に\nマシュマロ焼いたこと',    author: '', x:  0.24, y:  0.00, w: 0.38, delay: 950 },
+          { text: 'カラオケでアンサンブル練習、\nでもほとんどおしゃべりしてたこと！', author: '', x: -0.23, y: -0.26, w: 0.42, delay: 1150 },
+          { text: '合宿の夜、星座を\n教えてくれたこと',   author: '', x:  0.24, y: -0.26, w: 0.38, delay: 1350 }
+        ]
+      },
+      // 【15】P.28 集合写真フィナーレ（テキストカード＋finale.mp3）
+      {
+        index: 15,
+        type: 'audio_text',
+        cardText: '♪ 後輩9人からのメッセージ',
+        audioSrc: './finale.mp3',
+        audioTitle: '後輩9人からのメッセージ',
+        loop: false,
+        zOffset: 0.08
+      }
+    ];
+
+    const sceneEl = document.getElementById('ar-scene');
+    const assetsEl = document.getElementById('ar-assets');
+    const audioBadge = document.getElementById('audio-badge');
+    const audioTitleText = document.getElementById('audio-title-text');
+    const foundCountEl = document.getElementById('found-count');
+    const totalCountEl = document.getElementById('total-count');
+    const secretModal = document.getElementById('secret-modal');
+    const captureBtn = document.getElementById('capture-btn');
+    const flashOverlay = document.getElementById('flash-overlay');
+    const photoModal = document.getElementById('photo-modal');
+    const capturedImg = document.getElementById('captured-img');
+    const downloadLink = document.getElementById('download-link');
+
+    document.getElementById('secret-title').textContent = ALBUM_PROFILE.secretTitle;
+    document.getElementById('secret-message').innerHTML = ALBUM_PROFILE.secretMessage;
+    totalCountEl.textContent = ALBUM_CONFIG.length;
+
+    const audioPlayers = {};
+    function stopAllAudio() {
+      Object.values(audioPlayers).forEach((a) => {
+        a.pause();
+        a.currentTime = 0;
+      });
+      audioBadge.style.display = 'none';
+    }
+
+    let visitedSet = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY_VISITED) || '[]'));
+    let secretShown = localStorage.getItem(STORAGE_KEY_SECRET) === 'true';
+    foundCountEl.textContent = visitedSet.size;
+
+    function markPageVisited(idx) {
+      if (!visitedSet.has(idx)) {
+        visitedSet.add(idx);
+        localStorage.setItem(STORAGE_KEY_VISITED, JSON.stringify([...visitedSet]));
+        foundCountEl.textContent = visitedSet.size;
+        if (visitedSet.size >= ALBUM_CONFIG.length && !secretShown) {
+          secretShown = true;
+          localStorage.setItem(STORAGE_KEY_SECRET, 'true');
+          setTimeout(() => { secretModal.style.display = 'flex'; }, 1800);
+        }
+      }
+    }
+
+    document.getElementById('close-secret-btn').addEventListener('click', () => {
+      secretModal.style.display = 'none';
+    });
+
+    captureBtn.addEventListener('click', () => {
+      const video = document.querySelector('video');
+      const arCanvas = sceneEl.canvas;
+      if (!video || !arCanvas) return;
+
+      flashOverlay.style.opacity = '0.85';
+      setTimeout(() => { flashOverlay.style.opacity = '0'; }, 120);
+
+      // preserveDrawingBufferに頼らず直前に最新フレームを描画して合成
+      if (sceneEl.renderer && sceneEl.object3D && sceneEl.camera) {
+        sceneEl.renderer.render(sceneEl.object3D, sceneEl.camera);
+      }
+
+      const cw = arCanvas.width;
+      const ch = arCanvas.height;
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = cw;
+      outCanvas.height = ch;
+      const ctx = outCanvas.getContext('2d');
+
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      if (vw && vh) {
+        const videoRatio = vw / vh;
+        const canvasRatio = cw / ch;
+        let sx = 0, sy = 0, sw = vw, sh = vh;
+        if (videoRatio > canvasRatio) {
+          sw = vh * canvasRatio;
+          sx = (vw - sw) / 2;
+        } else {
+          sh = vw / canvasRatio;
+          sy = (vh - sh) / 2;
+        }
+        ctx.drawImage(video, sx, sy, sw, sh, 0, 0, cw, ch);
+      }
+
+      ctx.drawImage(arCanvas, 0, 0, cw, ch);
+
+      const grad = ctx.createLinearGradient(0, ch * 0.78, 0, ch);
+      grad.addColorStop(0, 'rgba(16, 16, 20, 0)');
+      grad.addColorStop(1, 'rgba(16, 16, 20, 0.78)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, ch * 0.78, cw, ch * 0.22);
+
+      const padOuter = Math.round(Math.min(cw, ch) * 0.045);
+      const padInner = padOuter + Math.round(Math.min(cw, ch) * 0.012);
+      ctx.strokeStyle = 'rgba(230, 194, 122, 0.85)';
+      ctx.lineWidth = Math.max(2, cw * 0.004);
+      ctx.strokeRect(padOuter, padOuter, cw - padOuter * 2, ch - padOuter * 2);
+      ctx.strokeStyle = 'rgba(230, 194, 122, 0.45)';
+      ctx.lineWidth = Math.max(1, cw * 0.002);
+      ctx.strokeRect(padInner, padInner, cw - padInner * 2, ch - padInner * 2);
+
+      const baseSize = Math.min(cw, ch);
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+      ctx.shadowBlur = 8;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e6c27a';
+      ctx.font = `${Math.round(baseSize * 0.068)}px "Great Vibes", cursive`;
+      ctx.fillText(ALBUM_PROFILE.frameTopText, cw / 2, padInner + Math.round(baseSize * 0.09));
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#f8f5ee';
+      ctx.font = `600 ${Math.round(baseSize * 0.032)}px "Cinzel", serif`;
+      ctx.fillText(ALBUM_PROFILE.frameBottomTitle, padInner + Math.round(baseSize * 0.035), ch - padInner - Math.round(baseSize * 0.035));
+
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#e6c27a';
+      ctx.font = `600 ${Math.round(baseSize * 0.03)}px "Cinzel", serif`;
+      ctx.fillText(`${yyyy}.${mm}.${dd}`, cw - padInner - Math.round(baseSize * 0.035), ch - padInner - Math.round(baseSize * 0.035));
+
+      const dataURL = outCanvas.toDataURL('image/png');
+      capturedImg.src = dataURL;
+      downloadLink.href = dataURL;
+      downloadLink.download = `ar-album-${ALBUM_PROFILE.albumId}-${yyyy}${mm}${dd}-${Date.now()}.png`;
+      photoModal.style.display = 'flex';
+    });
+
+    document.getElementById('close-photo-btn').addEventListener('click', () => {
+      photoModal.style.display = 'none';
+    });
+
+    let assetIdCounter = 0;
+
+    function createAutoAspectImage(src, width, x, y, z) {
+      const assetId = `asset-img-${assetIdCounter++}`;
+      const imgAsset = document.createElement('img');
+      imgAsset.id = assetId;
+      imgAsset.crossOrigin = 'anonymous';
+      imgAsset.src = src;
+      assetsEl.appendChild(imgAsset);
+
+      const aImg = document.createElement('a-image');
+      aImg.setAttribute('width', width);
+      aImg.setAttribute('height', width);
+      aImg.setAttribute('position', `${x} ${y} ${z}`);
+      aImg.setAttribute('material', `src: #${assetId}; shader: flat; transparent: true; alphaTest: 0.01; side: double;`);
+      aImg.setAttribute('visible', 'false');
+
+      const applyAspect = () => {
+        if (imgAsset.naturalWidth && imgAsset.naturalHeight) {
+          const aspect = imgAsset.naturalHeight / imgAsset.naturalWidth;
+          aImg.setAttribute('height', width * aspect);
+        }
+      };
+      imgAsset.addEventListener('load', applyAspect);
+      if (imgAsset.complete && imgAsset.naturalWidth) applyAspect();
+      return aImg;
+    }
+
+    function drawRoundRectPath(ctx, bx, by, bw, bh, r) {
+      ctx.beginPath();
+      ctx.moveTo(bx + r, by);
+      ctx.lineTo(bx + bw - r, by);
+      ctx.quadraticCurveTo(bx + bw, by, bx + bw, by + r);
+      ctx.lineTo(bx + bw, by + bh - r);
+      ctx.quadraticCurveTo(bx + bw, by + bh, bx + bw - r, by + bh);
+      ctx.lineTo(bx + r, by + bh);
+      ctx.quadraticCurveTo(bx, by + bh, bx, by + bh - r);
+      ctx.lineTo(bx, by + r);
+      ctx.quadraticCurveTo(bx, by, bx + r, by);
+      ctx.closePath();
+    }
+
+    // 遅延生成（targetFound時）＋2のべき乗サイズ(512x256)＋setObject3D方式
+    function createTextCardImage(text, author, width, x, y, z) {
+      const el = document.createElement('a-entity');
+      el.setAttribute('position', `${x} ${y} ${z}`);
+      el.setAttribute('visible', 'false');
+
+      let built = false;
+      el._ensureCardReady = function () {
+        if (built) return true;
+        try {
+          const T = (window.AFRAME && AFRAME.THREE) ? AFRAME.THREE : THREE;
+          const canvas = document.createElement('canvas');
+          canvas.width = 512;
+          canvas.height = 256;
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          // ダークグレーの背景カードとゴールド外枠
+          drawRoundRectPath(ctx, 10, 10, canvas.width - 20, canvas.height - 20, 20);
+          ctx.fillStyle = '#141418';
+          ctx.fill();
+          ctx.strokeStyle = '#E6C27A';
+          ctx.lineWidth = 8;
+          ctx.stroke();
+
+          // 内側の細いゴールド枠
+          drawRoundRectPath(ctx, 22, 22, canvas.width - 44, canvas.height - 44, 14);
+          ctx.strokeStyle = 'rgba(230, 194, 122, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // 枠内に収まる最大フォントサイズを計算
+          const lines = String(text).split('\n');
+          const maxWidth = canvas.width - 68;
+          const fontFamily = '"Hiragino Mincho ProN", "Yu Mincho", "Shippori Mincho", serif';
+          let fontSize = 64;
+          while (fontSize > 20) {
+            ctx.font = `bold ${fontSize}px ${fontFamily}`;
+            const fitsAll = lines.every((line) => ctx.measureText(line).width <= maxWidth);
+            if (fitsAll) break;
+            fontSize -= 2;
+          }
+          const maxTextHeight = canvas.height - (author ? 96 : 64);
+          if (lines.length * fontSize * 1.35 > maxTextHeight) {
+            fontSize = Math.max(20, Math.floor(maxTextHeight / (lines.length * 1.35)));
+            ctx.font = `bold ${fontSize}px ${fontFamily}`;
+          }
+          const lineHeight = Math.round(fontSize * 1.35);
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const startY = (canvas.height - (author ? 24 : 0)) / 2 - ((lines.length - 1) * lineHeight) / 2;
+          lines.forEach((line, i) => {
+            ctx.fillText(line, canvas.width / 2, startY + i * lineHeight, maxWidth);
+          });
+
+          if (author) {
+            ctx.fillStyle = '#E6C27A';
+            ctx.font = `bold 22px ${fontFamily}`;
+            ctx.textAlign = 'right';
+            ctx.fillText(`— ${author}`, canvas.width - 36, canvas.height - 34, maxWidth);
+          }
+
+          const texture = new T.CanvasTexture(canvas);
+          texture.minFilter = T.LinearFilter;
+          texture.magFilter = T.LinearFilter;
+          texture.wrapS = T.ClampToEdgeWrapping;
+          texture.wrapT = T.ClampToEdgeWrapping;
+          texture.generateMipmaps = false;
+          if ('SRGBColorSpace' in T && T.SRGBColorSpace) {
+            texture.colorSpace = T.SRGBColorSpace;
+          }
+          texture.needsUpdate = true;
+
+          const height = width * (canvas.height / canvas.width);
+          const geometry = new T.PlaneGeometry(width, height);
+          const material = new T.MeshBasicMaterial({
+            map: texture,
+            color: 0xffffff,
+            transparent: true,
+            alphaTest: 0.05,
+            depthWrite: true,
+            side: T.DoubleSide
+          });
+          const mesh = new T.Mesh(geometry, material);
+          el.setObject3D('mesh', mesh);
+          built = true;
+          return true;
+        } catch (err) {
+          dbgLog(`CARD ERR: ${err.message}`);
+          return false;
+        }
+      };
+
+      return el;
+    }
+
+    function createConfettiGroup() {
+      const group = document.createElement('a-entity');
+      const colors = ['#E6C27A', '#F8F5EE', '#D4A373', '#E5989B', '#FFE8A3'];
+      for (let i = 0; i < 30; i++) {
+        const piece = document.createElement('a-plane');
+        const startX = (Math.random() - 0.5) * 0.95;
+        const startY = 0.35 + Math.random() * 0.25;
+        const startZ = 0.05 + Math.random() * 0.15;
+        const endY = -0.48 - Math.random() * 0.1;
+        const dur = 2200 + Math.random() * 1500;
+        const color = colors[i % colors.length];
+
+        piece.setAttribute('width', '0.03');
+        piece.setAttribute('height', '0.016');
+        piece.setAttribute('color', color);
+        piece.setAttribute('material', 'shader: flat; side: double;');
+        piece.setAttribute('position', `${startX} ${startY} ${startZ}`);
+        piece.setAttribute('animation__fall', {
+          property: 'position',
+          from: `${startX} ${startY} ${startZ}`,
+          to: `${startX + (Math.random() - 0.5) * 0.18} ${endY} ${startZ}`,
+          dur: dur,
+          loop: true,
+          easing: 'linear'
+        });
+        piece.setAttribute('animation__spin', {
+          property: 'rotation',
+          to: `${Math.random() * 360} ${Math.random() * 360} 360`,
+          dur: 1200 + Math.random() * 800,
+          loop: true,
+          easing: 'linear'
+        });
+        group.appendChild(piece);
+      }
+      return group;
+    }
+
+    ALBUM_CONFIG.forEach((page) => {
+      const targetEntity = document.createElement('a-entity');
+      targetEntity.setAttribute('mindar-image-target', `targetIndex: ${page.index}`);
+
+      if (page.type === 'cover_text') {
+        const titleEl = createTextCardImage(page.cardText, '', 0.85, 0, 0, page.zOffset || 0.1);
+        const confetti = createConfettiGroup();
+        confetti.setAttribute('visible', 'false');
+        targetEntity.appendChild(titleEl);
+        targetEntity.appendChild(confetti);
+
+        targetEntity.addEventListener('targetFound', () => {
+          markPageVisited(page.index);
+          const ok = titleEl._ensureCardReady();
+          confetti.setAttribute('visible', 'true');
+          titleEl.setAttribute('visible', 'true');
+          const glErr = (sceneEl.renderer && sceneEl.renderer.getContext) ? sceneEl.renderer.getContext().getError() : 'n/a';
+          dbgLog(`FOUND idx=${page.index} type=${page.type} mesh=${Boolean(titleEl.getObject3D('mesh'))} ok=${ok} gl=${glErr}`);
+        });
+        targetEntity.addEventListener('targetLost', () => {
+          confetti.setAttribute('visible', 'false');
+          titleEl.setAttribute('visible', 'false');
+        });
+
+      } else if (page.type === 'audio_text') {
+        const audioEl = new Audio(page.audioSrc);
+        audioEl.preload = 'auto';
+        audioEl.loop = Boolean(page.loop);
+        audioPlayers[page.index] = audioEl;
+
+        const cardEl = createTextCardImage(page.cardText, '', 0.72, 0, 0, page.zOffset || 0.08);
+        targetEntity.appendChild(cardEl);
+
+        targetEntity.addEventListener('targetFound', () => {
+          markPageVisited(page.index);
+          stopAllAudio();
+          audioTitleText.textContent = page.audioTitle || 'BGM';
+          audioEl.play().catch(() => {});
+          audioBadge.style.display = 'block';
+          const ok = cardEl._ensureCardReady();
+          cardEl.setAttribute('visible', 'true');
+          dbgLog(`FOUND idx=${page.index} type=${page.type} ok=${ok}`);
+        });
+        targetEntity.addEventListener('targetLost', () => {
+          audioEl.pause();
+          audioBadge.style.display = 'none';
+          cardEl.setAttribute('visible', 'false');
+        });
+
+      } else if (page.type === 'personal') {
+        const msgImg = createAutoAspectImage(page.image, 0.95, 0, 0, page.zOffset);
+        targetEntity.appendChild(msgImg);
+
+        targetEntity.addEventListener('targetFound', () => {
+          markPageVisited(page.index);
+          msgImg.setAttribute('visible', 'true');
+          dbgLog(`FOUND idx=${page.index} type=${page.type}`);
+        });
+        targetEntity.addEventListener('targetLost', () => {
+          msgImg.setAttribute('visible', 'false');
+        });
+
+      } else if (page.type === 'popup_text') {
+        const popupEls = page.items.map((item) => {
+          const el = createTextCardImage(item.text, item.author, item.w, item.x, item.y, 0.08);
+          el.setAttribute('scale', '0.2 0.2 0.2');
+          targetEntity.appendChild(el);
+          return { el, delay: item.delay };
+        });
+
+        let timers = [];
+        targetEntity.addEventListener('targetFound', () => {
+          markPageVisited(page.index);
+          dbgLog(`FOUND idx=${page.index} type=${page.type} items=${popupEls.length}`);
+          popupEls.forEach(({ el, delay }) => {
+            const t = setTimeout(() => {
+              el._ensureCardReady();
+              el.setAttribute('visible', 'true');
+              el.setAttribute('animation__pop', {
+                property: 'scale', from: '0.2 0.2 0.2', to: '1 1 1', dur: 450, easing: 'easeOutBack'
+              });
+            }, delay);
+            timers.push(t);
+          });
+        });
+
+        targetEntity.addEventListener('targetLost', () => {
+          timers.forEach((t) => clearTimeout(t));
+          timers = [];
+          popupEls.forEach(({ el }) => {
+            el.removeAttribute('animation__pop');
+            el.setAttribute('visible', 'false');
+            el.setAttribute('scale', '0.2 0.2 0.2');
+          });
+        });
+      }
+
+      sceneEl.appendChild(targetEntity);
+    });
+
+    if (DEBUG_MODE) {
+      sceneEl.addEventListener('renderstart', () => {
+        const ver = (window.AFRAME && AFRAME.version) || '?';
+        dbgLog(`renderstart / A-Frame ${ver}`);
+      });
+    }
+
+    document.getElementById('start-btn').addEventListener('click', () => {
+      document.getElementById('start-overlay').style.display = 'none';
+      captureBtn.style.display = 'block';
+      Object.values(audioPlayers).forEach((audioEl) => {
+        audioEl.play().then(() => {
+          audioEl.pause();
+          audioEl.currentTime = 0;
+        }).catch(() => {});
+      });
+    });
+  </script>
+</body>
+</html>
