@@ -310,20 +310,26 @@
     const STORAGE_KEY_SECRET  = `ar_album_secret_shown_${ALBUM_PROFILE.albumId}`;
 
     const ALBUM_CONFIG = [
-      // 【0】P.1 表紙（画像なし・テキストカード＋紙吹雪）
+      // 【0】P.1 表紙
       {
         index: 0,
         type: 'cover_text',
-        cardText: 'Graduation Album\nThank you for everything!',
+        eyebrow: 'Thank you for everything', // Great Vibes（筆記体）
+        title: 'GRADUATION ALBUM',           // Cinzel（大文字・字間広め）
+        subtitle: 'Special AR Edition',      // Shippori Mincho（空欄 '' も可）
         zOffset: 0.1
       },
       // 【1】P.3 思い出①（テキストカード＋b24.mp3）
       {
         index: 1,
         type: 'audio_text',
-        cardText: '♪ 思い出の曲①',
         audioSrc: './b24.mp3',
-        audioTitle: '思い出の曲①',
+        audioTitle: '思い出の曲①',           // 下部バッジ＋カード表示に反映
+        cardTitle: '',                       // 改行を入れたい時だけ指定（空なら audioTitle を表示）
+        cardSub: '',                         // 作曲者名などのサブ行（不要なら ''）
+        label: 'NOW PLAYING',
+        trackNo: '01',
+        progress: 0.36,
         loop: true,
         zOffset: 0.08
       },
@@ -331,12 +337,17 @@
       {
         index: 2,
         type: 'audio_text',
-        cardText: '♪ 思い出の曲②',
         audioSrc: './masq.mp3',
         audioTitle: '思い出の曲②',
+        cardTitle: '',
+        cardSub: '',
+        label: 'NOW PLAYING',
+        trackNo: '02',
+        progress: 0.62,
         loop: true,
         zOffset: 0.08
       },
+
       // 【3〜11】P.8〜P.24 後輩9人の個人メッセージ
       { index: 3,  type: 'personal', image: `./${ALBUM_PROFILE.albumId}msg1.png`, zOffset: 0.08 },
       { index: 4,  type: 'personal', image: `./${ALBUM_PROFILE.albumId}msg2.png`, zOffset: 0.08 },
@@ -402,13 +413,17 @@
       {
         index: 15,
         type: 'audio_text',
-        cardText: '♪ 後輩9人からのメッセージ',
         audioSrc: './finale.mp3',
         audioTitle: '後輩9人からのメッセージ',
+        cardTitle: '',
+        cardSub: '',
+        label: 'FINAL TRACK',
+        trackNo: 'FINALE',
+        progress: 0.82,
         loop: false,
         zOffset: 0.08
       }
-    ];
+
 
     const sceneEl = document.getElementById('ar-scene');
     const assetsEl = document.getElementById('ar-assets');
@@ -681,6 +696,425 @@
       };
 
       return el;
+    }
+    function measureTrackedText(ctx, text, tracking) {
+      if (!text) return 0;
+      const chars = [...text];
+      let total = 0;
+      for (let i = 0; i < chars.length; i++) {
+        total += ctx.measureText(chars[i]).width;
+        if (i < chars.length - 1) total += tracking;
+      }
+      return total;
+    }
+
+    function drawTrackedText(ctx, text, x, y, tracking, align = 'center') {
+      if (!text) return;
+      const chars = [...text];
+      const totalWidth = measureTrackedText(ctx, text, tracking);
+      let cursorX = x;
+      if (align === 'center') cursorX = x - totalWidth / 2;
+      else if (align === 'right') cursorX = x - totalWidth;
+
+      const prevAlign = ctx.textAlign;
+      ctx.textAlign = 'left';
+      for (let i = 0; i < chars.length; i++) {
+        ctx.fillText(chars[i], cursorX, y);
+        cursorX += ctx.measureText(chars[i]).width + tracking;
+      }
+      ctx.textAlign = prevAlign;
+    }
+
+    function buildFancyCardEntity(cw, ch, width, x, y, z, drawFn, fontLoads = [], floatAnim = true) {
+      const el = document.createElement('a-entity');
+      el.setAttribute('position', `${x} ${y} ${z}`);
+      el.setAttribute('visible', 'false');
+
+      let built = false;
+      el._ensureCardReady = function () {
+        if (built) return true;
+        try {
+          const T = (window.AFRAME && AFRAME.THREE) ? AFRAME.THREE : THREE;
+          const canvas = document.createElement('canvas');
+          canvas.width = cw;
+          canvas.height = ch;
+          const ctx = canvas.getContext('2d');
+
+          drawFn(ctx, cw, ch);
+
+          const texture = new T.CanvasTexture(canvas);
+          texture.minFilter = T.LinearFilter;
+          texture.magFilter = T.LinearFilter;
+          texture.wrapS = T.ClampToEdgeWrapping;
+          texture.wrapT = T.ClampToEdgeWrapping;
+          texture.generateMipmaps = false;
+          if ('SRGBColorSpace' in T && T.SRGBColorSpace) {
+            texture.colorSpace = T.SRGBColorSpace;
+          }
+          texture.needsUpdate = true;
+
+          const height = width * (ch / cw);
+          const geometry = new T.PlaneGeometry(width, height);
+          const material = new T.MeshBasicMaterial({
+            map: texture,
+            color: 0xffffff,
+            transparent: true,
+            alphaTest: 0.05,
+            depthWrite: true,
+            side: T.DoubleSide
+          });
+          const mesh = new T.Mesh(geometry, material);
+          el.setObject3D('mesh', mesh);
+          built = true;
+
+          // Webフォント（日本語サブセット含む）の読込完了後に再描画
+          if (document.fonts && fontLoads.length > 0) {
+            Promise.all(fontLoads.map(([spec, sample]) =>
+              document.fonts.load(spec, sample || undefined).catch(() => {})
+            )).then(() => {
+              drawFn(ctx, cw, ch);
+              texture.needsUpdate = true;
+            }).catch(() => {});
+          }
+          return true;
+        } catch (err) {
+          if (typeof dbgLog === 'function') dbgLog(`FANCY CARD ERR: ${err.message}`);
+          return false;
+        }
+      };
+
+      if (floatAnim) {
+        el.setAttribute('animation__float', {
+          property: 'position',
+          from: `${x} ${y - 0.01} ${z}`,
+          to: `${x} ${y + 0.012} ${z}`,
+          dur: 2800,
+          dir: 'alternate',
+          easing: 'easeInOutSine',
+          loop: true
+        });
+      }
+      return el;
+    }
+
+    function createCoverCard(page, width = 0.94) {
+      const eyebrow = String(page.eyebrow || '');
+      const title = String(page.title || 'GRADUATION ALBUM');
+      const subtitle = String(page.subtitle || '');
+
+      const drawFn = (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.save();
+
+        // マットな黒台紙トーンの背景カード
+        drawRoundRectPath(ctx, 20, 20, w - 40, h - 40, 20);
+        const bgGrad = ctx.createLinearGradient(0, 20, 0, h - 20);
+        bgGrad.addColorStop(0, 'rgba(30, 27, 23, 0.94)');
+        bgGrad.addColorStop(1, 'rgba(15, 15, 19, 0.96)');
+        ctx.fillStyle = bgGrad;
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(230, 194, 122, 0.88)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // 内側の極細ゴールド枠
+        drawRoundRectPath(ctx, 36, 36, w - 72, h - 72, 12);
+        ctx.strokeStyle = 'rgba(230, 194, 122, 0.36)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // 四隅の控えめな L 字装飾
+        const pad = 52;
+        const arm = 18;
+        ctx.strokeStyle = '#E6C27A';
+        ctx.lineWidth = 2;
+        const corners = [
+          [pad, pad, 1, 1],
+          [w - pad, pad, -1, 1],
+          [pad, h - pad, 1, -1],
+          [w - pad, h - pad, -1, -1]
+        ];
+        corners.forEach(([cx, cy, dx, dy]) => {
+          ctx.beginPath();
+          ctx.moveTo(cx + arm * dx, cy);
+          ctx.lineTo(cx, cy);
+          ctx.lineTo(cx, cy + arm * dy);
+          ctx.stroke();
+        });
+
+        const cx = w / 2;
+        const hasSub = subtitle.length > 0;
+        const eyeY = hasSub ? 148 : 184;
+        const titleY = hasSub ? 250 : 286;
+        const divY = hasSub ? 322 : 362;
+
+        // 上段：筆記体（Great Vibes）
+        if (eyebrow) {
+          let eyeSize = 58;
+          while (eyeSize > 26) {
+            ctx.font = `400 ${eyeSize}px "Great Vibes", cursive`;
+            if (ctx.measureText(eyebrow).width <= w - 160) break;
+            eyeSize -= 2;
+          }
+          ctx.fillStyle = '#E6C27A';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(eyebrow, cx, eyeY);
+        }
+
+        // 中段：メインタイトル（Cinzel・字間広め）
+        ctx.save();
+        let titleSize = 60;
+        let tracking = 7;
+        while (titleSize > 24) {
+          ctx.font = `700 ${titleSize}px "Cinzel", serif`;
+          tracking = 7 * (titleSize / 60);
+          if (measureTrackedText(ctx, title, tracking) <= w - 160) break;
+          titleSize -= 2;
+        }
+        ctx.fillStyle = '#F8F5EE';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 3;
+        drawTrackedText(ctx, title, cx, titleY, tracking, 'center');
+        ctx.restore();
+
+        // 区切り線＋中央の小さなダイヤ
+        const lineGradL = ctx.createLinearGradient(180, 0, cx - 22, 0);
+        lineGradL.addColorStop(0, 'rgba(230, 194, 122, 0)');
+        lineGradL.addColorStop(1, 'rgba(230, 194, 122, 0.85)');
+        ctx.strokeStyle = lineGradL;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(180, divY);
+        ctx.lineTo(cx - 22, divY);
+        ctx.stroke();
+
+        const lineGradR = ctx.createLinearGradient(cx + 22, 0, w - 180, 0);
+        lineGradR.addColorStop(0, 'rgba(230, 194, 122, 0.85)');
+        lineGradR.addColorStop(1, 'rgba(230, 194, 122, 0)');
+        ctx.strokeStyle = lineGradR;
+        ctx.beginPath();
+        ctx.moveTo(cx + 22, divY);
+        ctx.lineTo(w - 180, divY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#E6C27A';
+        ctx.beginPath();
+        ctx.moveTo(cx, divY - 6);
+        ctx.lineTo(cx + 6, divY);
+        ctx.lineTo(cx, divY + 6);
+        ctx.lineTo(cx - 6, divY);
+        ctx.closePath();
+        ctx.fill();
+
+        // 下段：サブタイトル（Shippori Mincho）
+        if (hasSub) {
+          let subSize = 28;
+          let subTrack = 3;
+          while (subSize > 16) {
+            ctx.font = `500 ${subSize}px "Shippori Mincho", "Hiragino Mincho ProN", serif`;
+            subTrack = 3 * (subSize / 28);
+            if (measureTrackedText(ctx, subtitle, subTrack) <= w - 180) break;
+            subSize -= 2;
+          }
+          ctx.fillStyle = '#DCD5C7';
+          ctx.textBaseline = 'middle';
+          drawTrackedText(ctx, subtitle, cx, 382, subTrack, 'center');
+        }
+
+        ctx.restore();
+      };
+
+      const fontLoads = [
+        ['400 58px "Great Vibes"', eyebrow],
+        ['700 60px "Cinzel"', title],
+        ['500 28px "Shippori Mincho"', subtitle]
+      ];
+      return buildFancyCardEntity(1024, 512, width, 0, 0, page.zOffset || 0.1, drawFn, fontLoads, true);
+    }
+
+    function createMusicCard(page, width = 0.86) {
+      const label = String(page.label || 'NOW PLAYING');
+      const trackNo = String(page.trackNo || '');
+      const title = String(page.cardTitle || page.audioTitle || 'BGM');
+      const subtitle = String(page.cardSub || '');
+      const progress = Math.max(0.08, Math.min(0.95, page.progress || 0.4));
+      const badgeText = page.loop ? 'LOOP PLAYBACK' : 'SPECIAL VOICE';
+
+      const drawFn = (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.save();
+
+        // 外枠カード
+        drawRoundRectPath(ctx, 20, 20, w - 40, h - 40, 24);
+        const bgGrad = ctx.createLinearGradient(0, 20, w, h - 20);
+        bgGrad.addColorStop(0, 'rgba(28, 26, 23, 0.94)');
+        bgGrad.addColorStop(1, 'rgba(15, 15, 19, 0.96)');
+        ctx.fillStyle = bgGrad;
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(230, 194, 122, 0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // 内側のヘアライン枠
+        drawRoundRectPath(ctx, 34, 34, w - 68, h - 68, 16);
+        ctx.strokeStyle = 'rgba(230, 194, 122, 0.25)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // 左：レコード盤風の同心円エンブレム
+        const discX = 192;
+        const discY = h / 2;
+        const discR = 104;
+
+        ctx.fillStyle = '#0D0D11';
+        ctx.beginPath();
+        ctx.arc(discX, discY, discR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(230, 194, 122, 0.72)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        [88, 72, 56].forEach((r, idx) => {
+          ctx.strokeStyle = `rgba(230, 194, 122, ${idx === 1 ? 0.28 : 0.16})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(discX, discY, r, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+
+        // さりげない光沢アーク
+        ctx.strokeStyle = 'rgba(248, 245, 238, 0.08)';
+        ctx.lineWidth = 24;
+        ctx.beginPath();
+        ctx.arc(discX, discY, 76, -0.85, -0.25);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(discX, discY, 76, 2.3, 2.9);
+        ctx.stroke();
+
+        // 中央のゴールドラベル＋再生三角
+        const lblGrad = ctx.createRadialGradient(discX - 10, discY - 12, 4, discX, discY, 38);
+        lblGrad.addColorStop(0, '#F0D496');
+        lblGrad.addColorStop(1, '#BE923E');
+        ctx.fillStyle = lblGrad;
+        ctx.beginPath();
+        ctx.arc(discX, discY, 38, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#141418';
+        ctx.beginPath();
+        ctx.moveTo(discX - 9, discY - 14);
+        ctx.lineTo(discX - 9, discY + 14);
+        ctx.lineTo(discX + 15, discY);
+        ctx.closePath();
+        ctx.fill();
+
+        // 縦の極細区切り線
+        ctx.strokeStyle = 'rgba(230, 194, 122, 0.26)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(340, 106);
+        ctx.lineTo(340, h - 106);
+        ctx.stroke();
+
+        // 右エリア（情報・曲名・再生バー）
+        const leftX = 390;
+        const rightX = 946;
+        const maxW = rightX - leftX;
+
+        // 4本イコライザーアイコン
+        const barHeights = [10, 22, 13, 26];
+        ctx.fillStyle = '#E6C27A';
+        barHeights.forEach((bh, i) => {
+          drawRoundRectPath(ctx, leftX + i * 9, 160 - bh, 4, bh, 2);
+          ctx.fill();
+        });
+
+        // NOW PLAYING / トラック番号
+        ctx.fillStyle = '#E6C27A';
+        ctx.font = '600 22px "Cinzel", serif';
+        ctx.textBaseline = 'middle';
+        drawTrackedText(ctx, label, leftX + 46, 148, 4, 'left');
+
+        if (trackNo) {
+          ctx.fillStyle = 'rgba(220, 213, 199, 0.65)';
+          ctx.font = '600 20px "Cinzel", serif';
+          drawTrackedText(ctx, trackNo, rightX, 148, 3, 'right');
+        }
+
+        // 曲名（Shippori Mincho・改行対応＋自動サイズ調整）
+        const lines = title.split('\n');
+        let titleSize = lines.length > 1 ? 40 : 48;
+        const minFont = 24;
+        while (titleSize > minFont) {
+          ctx.font = `700 ${titleSize}px "Shippori Mincho", "Hiragino Mincho ProN", serif`;
+          if (lines.every((l) => ctx.measureText(l).width <= maxW)) break;
+          titleSize -= 2;
+        }
+        const lineH = Math.round(titleSize * 1.32);
+        const titleCenterY = subtitle ? 236 : 254;
+        const startY = titleCenterY - ((lines.length - 1) * lineH) / 2;
+
+        ctx.fillStyle = '#F8F5EE';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        lines.forEach((line, i) => {
+          ctx.fillText(line, leftX, startY + i * lineH, maxW);
+        });
+
+        // サブ行（作曲者など、指定がある場合のみ）
+        if (subtitle) {
+          ctx.fillStyle = '#C9C0AF';
+          ctx.font = '500 24px "Shippori Mincho", "Hiragino Mincho ProN", serif';
+          ctx.fillText(subtitle, leftX, 304, maxW);
+        }
+
+        // 再生バー
+        const barY = 362;
+        drawRoundRectPath(ctx, leftX, barY, maxW, 3, 1.5);
+        ctx.fillStyle = 'rgba(248, 245, 238, 0.18)';
+        ctx.fill();
+
+        const filledW = maxW * progress;
+        const progGrad = ctx.createLinearGradient(leftX, 0, leftX + filledW, 0);
+        progGrad.addColorStop(0, '#C59B48');
+        progGrad.addColorStop(1, '#E6C27A');
+        drawRoundRectPath(ctx, leftX, barY, filledW, 3, 1.5);
+        ctx.fillStyle = progGrad;
+        ctx.fill();
+
+        // 再生位置ドット
+        const dotX = leftX + filledW;
+        ctx.fillStyle = 'rgba(230, 194, 122, 0.28)';
+        ctx.beginPath();
+        ctx.arc(dotX, barY + 1.5, 11, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#F8F5EE';
+        ctx.beginPath();
+        ctx.arc(dotX, barY + 1.5, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 下部ラベル
+        ctx.fillStyle = 'rgba(220, 213, 199, 0.58)';
+        ctx.font = '600 15px "Cinzel", serif';
+        ctx.textBaseline = 'middle';
+        drawTrackedText(ctx, badgeText, leftX, 398, 3, 'left');
+
+        ctx.restore();
+      };
+
+      const fontLoads = [
+        ['600 22px "Cinzel"', `${label} ${trackNo} ${badgeText}`],
+        ['700 48px "Shippori Mincho"', title],
+        ['500 24px "Shippori Mincho"', subtitle]
+      ];
+      return buildFancyCardEntity(1024, 512, width, 0, 0, page.zOffset || 0.08, drawFn, fontLoads, true);
     }
 
     function createConfettiGroup() {
