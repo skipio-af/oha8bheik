@@ -249,7 +249,7 @@
     <div class="note">※光が反射して反応しにくい場合は、アルバムを少し傾けてかざしてね</div>
   </div>
 
-  <div id="progress-hud">発見したページ: <span id="found-count">0</span> / <span id="total-count">16</span></div>
+  <div id="progress-hud">発見したページ: <span id="found-count">0</span> / <span id="total-count">15</span></div>
   <div id="audio-badge">♪ 【<span id="audio-title-text">思い出のBGM</span>】を再生中...</div>
   <button id="capture-btn" type="button" aria-label="記念撮影"></button>
   <div id="flash-overlay"></div>
@@ -388,69 +388,58 @@
       { index: 9,  type: 'personal', image: './' + ALBUM_PROFILE.albumId + 'msg7.png', zOffset: 0.08 },
       { index: 10, type: 'personal', image: './' + ALBUM_PROFILE.albumId + 'msg8.png', zOffset: 0.08 },
       { index: 11, type: 'personal', image: './' + ALBUM_PROFILE.albumId + 'msg9.png', zOffset: 0.08 },
-      // 【12】P.25 企画①：先輩の推しポイント
+      // 【12】P.25 企画①：先輩の推しポイント（13件）
       {
         index: 12,
         type: 'popup_text',
         items: [
-          { text: '常にテンションが\n一定', author: '', x: -0.32, y:  0.33, w: 0.28, delay: 150 },
-          { text: 'コミュ力が高い', author: '', x:  0.00, y:  0.33, w: 0.28, delay: 250 },
-          { text: 'いっぱい\n話してくれる', author: '', x:  0.32, y:  0.33, w: 0.28, delay: 350 },
-          { text: 'めっちゃ優しい', author: '', x: -0.32, y:  0.11, w: 0.28, delay: 450 },
-          { text: '的を得た\n正確な発言', author: '', x:  0.00, y:  0.11, w: 0.28, delay: 550 },
-          { text: '上品な関西弁', author: '', x:  0.32, y:  0.11, w: 0.28, delay: 650 },
-          { text: '弾く時の\nきれいな姿勢', author: '', x: -0.32, y: -0.11, w: 0.28, delay: 750 },
-          { text: '小柄な体格とチェロの\n大きさとのギャップ', author: '', x:  0.00, y: -0.11, w: 0.28, delay: 850 },
-          { text: '可憐で優しい雰囲気と\n力強い音色のギャップ', author: '', x:  0.32, y: -0.11, w: 0.28, delay: 950 },
-          { text: 'おでこ', author: '', x: -0.36, y: -0.33, w: 0.225, delay: 1050 },
-          { text: '笑顔が素敵', author: '', x: -0.12, y: -0.33, w: 0.225, delay: 1150 },
-          { text: '髪サラサラ', author: '', x:  0.12, y: -0.33, w: 0.225, delay: 1250 },
-          { text: '話しやすい', author: '', x:  0.36, y: -0.33, w: 0.225, delay: 1350 }
+          { text: 'おでこ', author: '', x: -0.36, y:  0.32, w: 0.225, delay: 150 },
+          { text: '笑顔が素敵', author: '', x: -0.12, y:  0.32, w: 0.225, delay: 250 },
+          { text: '髪サラサラ', author: '', x:  0.12, y:  0.32, w: 0.225, delay: 350 },
+          { text: '話しやすい', author: '', x:  0.36, y:  0.32, w: 0.225, delay: 450 },
+          { text: '常にテンションが\n一定', author: '', x: -0.36, y:  0.15, w: 0.225, delay: 550 },
+          { text: 'コミュ力が高い！', author: '', x: -0.12, y:  0.15, w: 0.225, delay: 650 },
+          { text: 'いっぱい\n話してくれる', author: '', x:  0.12, y:  0.15, w: 0.225, delay: 750 },
+          { text: 'めっちゃ優しい', author: '', x:  0.36, y:  0.15, w: 0.225, delay: 850 },
+          { text: '的を得た\n正確な発言', author: '', x: -0.32, y: -0.03, w: 0.30,  delay: 950 },
+          { text: '上品な関西弁', author: '', x:  0.00, y: -0.03, w: 0.30,  delay: 1050 },
+          { text: '弾く時の\nきれいな姿勢', author: '', x:  0.32, y: -0.03, w: 0.30,  delay: 1150 },
+          { text: '小柄な体格とチェロの\n大きさとのギャップ', author: '', x: -0.24, y: -0.26, w: 0.45,  delay: 1250 },
+          { text: '可憐で優しい雰囲気と\n力強い音色のギャップ', author: '', x:  0.24, y: -0.26, w: 0.45,  delay: 1350 }
         ]
       },
-      // 【13】P.26 企画②：先輩の未来予想図
+      // 【13】P.26 企画②：先輩の未来予想図（9件）
       {
         index: 13,
         type: 'popup_text',
         items: [
-          { text: '郊外の古民家に\n移住', author: '', x: -0.32, y:  0.24, w: 0.30, delay: 150 },
-          { text: '学者', author: '', x:  0.00, y:  0.24, w: 0.30, delay: 300 },
-          { text: '男の子のお母さん', author: '', x:  0.32, y:  0.24, w: 0.30, delay: 450 },
-          { text: 'バリバリ研究\nしてそう', author: '', x: -0.32, y:  0.00, w: 0.30, delay: 600 },
-          { text: '怒ると怖い\nお母さん', author: '', x:  0.00, y:  0.00, w: 0.30, delay: 750 },
-          { text: 'ノーベル賞受賞', author: '', x:  0.32, y:  0.00, w: 0.30, delay: 900 },
-          { text: '教育ママ', author: '', x: -0.32, y: -0.24, w: 0.30, delay: 1050 },
-          { text: '結婚して\nうまくいきそう', author: '', x:  0.00, y: -0.24, w: 0.30, delay: 1200 },
-          { text: '神大オケに\n来てくれそう', author: '', x:  0.32, y: -0.24, w: 0.30, delay: 1350 }
+          { text: '郊外の古民家に\n移住', author: '', x: -0.36, y:  0.26, w: 0.225, delay: 150 },
+          { text: '学者', author: '', x: -0.12, y:  0.26, w: 0.225, delay: 275 },
+          { text: '男の子の\nお母さん', author: '', x:  0.12, y:  0.26, w: 0.225, delay: 400 },
+          { text: 'バリバリ研究\nしてそう', author: '', x:  0.36, y:  0.26, w: 0.225, delay: 525 },
+          { text: '怒ったら子どもに\n恐れられるお母さん', author: '', x: -0.32, y:  0.06, w: 0.30,  delay: 650 },
+          { text: 'ノーベル賞を\n取ると思う', author: '', x:  0.00, y:  0.06, w: 0.30,  delay: 775 },
+          { text: '教育ママ\n（娘はバイオリン）', author: '', x:  0.32, y:  0.06, w: 0.30,  delay: 900 },
+          { text: 'いい感じの人といい感じに\n結婚してうまくいきそう', author: '', x: -0.24, y: -0.20, w: 0.45,  delay: 1025 },
+          { text: '神大オケのコンサート\n最前列で見に来てくれそう', author: '', x:  0.24, y: -0.20, w: 0.45,  delay: 1150 }
         ]
       },
-      // 【14】P.27 企画③：一番の思い出
+      // 【14】P.27 企画③：一番の思い出（7件）
       {
         index: 14,
         type: 'popup_text',
         items: [
-          { text: '合宿中にさらっと\nコツを教えてもらった', author: '', x: -0.32, y:  0.14, w: 0.30, delay: 150 },
-          { text: 'ドヴォ7', author: '', x:  0.00, y:  0.14, w: 0.30, delay: 300 },
-          { text: '舞台鑑賞', author: '', x:  0.32, y:  0.14, w: 0.30, delay: 450 },
-          { text: 'BBQとマシュマロ', author: '', x: -0.32, y: -0.14, w: 0.30, delay: 600 },
-          { text: 'おしゃべり\nカラオケ', author: '', x:  0.00, y: -0.14, w: 0.30, delay: 750 },
-          { text: '夜の星座観測', author: '', x:  0.32, y: -0.14, w: 0.30, delay: 900 }
+          { text: '合宿中にさらっと\nコツを教えてもらった', author: '', x: -0.32, y:  0.28,  w: 0.30, delay: 150 },
+          { text: 'ドヴォ７', author: '', x:  0.00, y:  0.28,  w: 0.30, delay: 300 },
+          { text: '一緒に舞台を\n見に行ったこと', author: '', x:  0.32, y:  0.28,  w: 0.30, delay: 450 },
+          { text: 'BBQ!', author: '', x: -0.32, y:  0.07,  w: 0.30, delay: 600 },
+          { text: 'BBQで一緒に\nマシュマロ焼いたこと', author: '', x:  0.00, y:  0.07,  w: 0.30, delay: 750 },
+          { text: '合宿の夜、\n星座を教えてくれたこと', author: '', x:  0.32, y:  0.07,  w: 0.30, delay: 900 },
+          { text: 'カラオケでアンサンブル練習、\nでもほとんど\nおしゃべりしてたこと！', author: '', x:  0.00, y: -0.215, w: 0.60, delay: 1050 }
         ]
-      },
-      {
-        index: 15,
-        type: 'audio_text',
-        audioSrc: './finale.mp3',
-        audioTitle: '後輩9人からのメッセージ',
-        cardTitle: '',
-        cardSub: '',
-        label: 'FINAL TRACK',
-        trackNo: 'FINALE',
-        progress: 0.82,
-        loop: false,
-        zOffset: 0.08
       }
     ];
+
 
     const sceneEl = document.getElementById('ar-scene');
     const assetsEl = document.getElementById('ar-assets');
