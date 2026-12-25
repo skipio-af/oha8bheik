@@ -1254,42 +1254,6 @@
       });
     })();
 
-        // 一時診断用（原因特定後に削除してください）
-    (function () {
-      const logs = [];
-      const put = (m) => {
-        logs.push(m);
-        showBanner(logs.slice(-5).join(' | '), true);
-      };
-
-      fetch('./btargets.mind', { method: 'HEAD' })
-        .then((r) => put('mind=' + r.status))
-        .catch((e) => put('mindERR=' + e.message));
-
-      if (navigator.permissions && navigator.permissions.query) {
-        navigator.permissions.query({ name: 'camera' })
-          .then((st) => put('perm=' + st.state))
-          .catch(() => {});
-      }
-
-      sceneEl.addEventListener('arReady', () => put('arReady'));
-      sceneEl.addEventListener('arError', (e) => {
-        const reason = (e.detail && e.detail.error) ? e.detail.error : 'unknown';
-        put('arError=' + reason);
-      });
-
-      startBtnEl.addEventListener('click', () => {
-        setTimeout(() => {
-          const v = document.querySelector('video');
-          if (!v) {
-            put('video=NONE');
-          } else {
-            put('video=' + v.videoWidth + 'x' + v.videoHeight + ' r=' + v.readyState + ' p=' + v.paused + ' z=' + getComputedStyle(v).zIndex);
-          }
-          put('bodyBg=' + getComputedStyle(document.body).backgroundColor);
-        }, 1200);
-      });
-    })();
 
   </script>
 </body>
