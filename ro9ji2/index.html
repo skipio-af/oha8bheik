@@ -287,28 +287,10 @@
   <script>
     const DEBUG_MODE = false;
     const audioPlayers = {};
-    let errBoxEl = null;
 
-    function showBanner(msg, isError) {
-      if (!errBoxEl) {
-        errBoxEl = document.createElement('div');
-        errBoxEl.style.cssText = 'position:fixed;top:52px;left:12px;right:12px;background:rgba(0,0,0,0.88);font-family:monospace;font-size:11px;line-height:1.4;padding:8px 10px;border-radius:6px;z-index:10002;word-break:break-all;pointer-events:none;';
-        document.body.appendChild(errBoxEl);
-      }
-      errBoxEl.style.color = isError ? '#ff6b6b' : '#7cfc00';
-      errBoxEl.textContent = '[v9-b] ' + msg;
-    }
+    function showBanner() {}
+    function dbgLog() {}
 
-    function dbgLog(msg) {
-      if (DEBUG_MODE) showBanner(msg, false);
-    }
-
-    window.addEventListener('error', (e) => {
-      showBanner('ERR: ' + (e.message || 'unknown'), true);
-    });
-    window.addEventListener('unhandledrejection', (e) => {
-      showBanner('REJ: ' + (e.reason || 'unknown'), true);
-    });
 
     const startOverlayEl = document.getElementById('start-overlay');
     const startBtnEl = document.getElementById('start-btn');
