@@ -283,6 +283,14 @@
     <a-assets id="ar-assets"></a-assets>
     <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
   </a-scene>
+<script>
+  window.addEventListener('error', function (e) {
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;top:16px;left:12px;right:12px;background:#000;color:#ff6b6b;font:12px/1.4 monospace;padding:10px;border:1px solid #ff6b6b;border-radius:6px;z-index:20000;word-break:break-all;';
+    d.textContent = 'ERR L' + (e.lineno || '?') + ': ' + (e.message || 'unknown');
+    document.body.appendChild(d);
+  });
+</script>
 
   <script>
     const DEBUG_MODE = false;
