@@ -249,7 +249,7 @@
     <div class="note">※光が反射して反応しにくい場合は、アルバムを少し傾けてかざしてね</div>
   </div>
 
-  <div id="progress-hud">発見したページ: <span id="found-count">0</span> / <span id="total-count">16</span></div>
+  <div id="progress-hud">発見したページ: <span id="found-count">0</span> / <span id="total-count">15</span></div>
   <div id="audio-badge">♪ 【<span id="audio-title-text">思い出のBGM</span>】を再生中...</div>
   <button id="capture-btn" type="button" aria-label="記念撮影"></button>
   <div id="flash-overlay"></div>
@@ -389,20 +389,23 @@
       { index: 10, type: 'personal', image: './' + ALBUM_PROFILE.albumId + 'msg8.png', zOffset: 0.08 },
       { index: 11, type: 'personal', image: './' + ALBUM_PROFILE.albumId + 'msg9.png', zOffset: 0.08 },
       {
+      // 【12】P.25 企画①：先輩の推しポイント（9件）
+      {
         index: 12,
         type: 'popup_text',
         items: [
-          { text: 'チェロを弾く時のオーラ', author: '', x: -0.32, y:  0.24, w: 0.30, delay: 150 },
-          { text: '笑顔が素敵', author: '', x:  0.00, y:  0.24, w: 0.30, delay: 300 },
-          { text: 'チェロがとても上手', author: '', x:  0.32, y:  0.24, w: 0.30, delay: 450 },
-          { text: '後輩思いで、\n面倒見がいい', author: '', x: -0.32, y:  0.00, w: 0.30, delay: 600 },
-          { text: '昼夜逆転してるところ', author: '', x:  0.00, y:  0.00, w: 0.30, delay: 750 },
-          { text: '話し出したら止まらない', author: '', x:  0.32, y:  0.00, w: 0.30, delay: 900 },
-          { text: '話がめっちゃおもろい', author: '', x: -0.32, y: -0.24, w: 0.30, delay: 1050 },
-          { text: '合奏の休憩時間にいつも\nパンを食べているところ', author: '', x:  0.00, y: -0.24, w: 0.30, delay: 1200 },
-          { text: '冷静さと\nズバズバ言うところ', author: '', x:  0.32, y: -0.24, w: 0.30, delay: 1350 }
+          { text: 'チェロを弾く時の\nオーラ', author: '', x: -0.32, y:  0.26, w: 0.30, delay: 150 },
+          { text: '笑顔が素敵', author: '', x:  0.00, y:  0.26, w: 0.30, delay: 300 },
+          { text: 'チェロがとても上手', author: '', x:  0.32, y:  0.26, w: 0.30, delay: 450 },
+          { text: '後輩思いで、\n面倒見がいい', author: '', x: -0.32, y:  0.05, w: 0.30, delay: 600 },
+          { text: '昼夜逆転\nしてるところ', author: '', x:  0.00, y:  0.05, w: 0.30, delay: 750 },
+          { text: '話し出したら\n止まらない', author: '', x:  0.32, y:  0.05, w: 0.30, delay: 900 },
+          { text: '話がめっちゃ\nおもろい', author: '', x: -0.32, y: -0.16, w: 0.30, delay: 1050 },
+          { text: '合奏の休憩時間に\nいつもパンを\n食べているところ', author: '', x:  0.00, y: -0.16, w: 0.30, delay: 1200 },
+          { text: '冷静さと\nズバズバ言うところ', author: '', x:  0.32, y: -0.16, w: 0.30, delay: 1350 }
         ]
       },
+      // 【13】P.26 企画②：先輩の未来予想図（7件）
       {
         index: 13,
         type: 'popup_text',
@@ -410,41 +413,29 @@
           { text: '偉人', author: '', x: -0.32, y:  0.24, w: 0.30, delay: 150 },
           { text: '部屋の隅っこの角まで\n掃除してそう', author: '', x:  0.00, y:  0.24, w: 0.30, delay: 300 },
           { text: 'キャリアウーマン', author: '', x:  0.32, y:  0.24, w: 0.30, delay: 450 },
-          { text: 'キャリアウーマン', author: '', x: -0.24, y:  0.00, w: 0.34, delay: 600 },
-          { text: 'キャリアウーマン', author: '', x:  0.24, y:  0.00, w: 0.34, delay: 750 },
-          { text: '旦那さんに\n尻敷いてそう', author: '', x: -0.32, y: -0.24, w: 0.30, delay: 900 },
-          { text: 'バリキャリ', author: '', x:  0.00, y: -0.24, w: 0.30, delay: 1050 },
-          { text: '大企業で活躍してそう', author: '', x:  0.32, y: -0.24, w: 0.30, delay: 1200 }
+          { text: 'キャリアウーマン', author: '', x: -0.22, y:  0.01, w: 0.34, delay: 600 },
+          { text: '旦那さんに\n尻敷いてそう', author: '', x:  0.22, y:  0.01, w: 0.34, delay: 750 },
+          { text: 'バリキャリ', author: '', x: -0.22, y: -0.22, w: 0.34, delay: 900 },
+          { text: '大企業で\n活躍してそう', author: '', x:  0.22, y: -0.22, w: 0.34, delay: 1050 }
         ]
       },
+      // 【14】P.27 企画③：一番の思い出（9件）
       {
         index: 14,
         type: 'popup_text',
         items: [
-          { text: 'こうもりの個人練', author: '', x: -0.32, y:  0.24, w: 0.30, delay: 150 },
-          { text: '合宿前の買い出し', author: '', x:  0.00, y:  0.24, w: 0.30, delay: 300 },
-          { text: '合宿の行きのバス', author: '', x:  0.32, y:  0.24, w: 0.30, delay: 450 },
-          { text: '合宿の帰りのバス', author: '', x: -0.32, y:  0.00, w: 0.30, delay: 600 },
-          { text: '一人暮らしで食べる量が\n減ったのが同じだったこと', author: '', x:  0.00, y:  0.00, w: 0.30, delay: 750 },
-          { text: 'BBQ', author: '', x:  0.32, y:  0.00, w: 0.30, delay: 900 },
-          { text: '阪急六甲からJRまで\n一緒に歩いたこと', author: '', x: -0.32, y: -0.24, w: 0.30, delay: 1050 },
-          { text: '変な人だと言われたこと', author: '', x:  0.00, y: -0.24, w: 0.30, delay: 1200 },
-          { text: 'カラオケでアンサンブルの練習、\nのつもりがほとんどおしゃべりしてたこと！', author: '', x:  0.32, y: -0.24, w: 0.30, delay: 1350 }
+          { text: 'こうもりの\n個人錬', author: '', x: -0.36, y:  0.31, w: 0.225, delay: 150 },
+          { text: '合宿前の\n買い出し', author: '', x: -0.12, y:  0.31, w: 0.225, delay: 275 },
+          { text: '合宿の\n行きのバス', author: '', x:  0.12, y:  0.31, w: 0.225, delay: 400 },
+          { text: '合宿の\n帰りのバス', author: '', x:  0.36, y:  0.31, w: 0.225, delay: 525 },
+          { text: 'BBQ', author: '', x: -0.32, y:  0.12, w: 0.30,  delay: 650 },
+          { text: '阪急六甲からＪＲまで\n一緒に歩いたこと', author: '', x:  0.00, y:  0.12, w: 0.30,  delay: 775 },
+          { text: '変な人だと\n言われたこと', author: '', x:  0.32, y:  0.12, w: 0.30,  delay: 900 },
+          { text: '一人暮らしで\nたべる量が減ったのが\n同じだったこと', author: '', x: -0.29, y: -0.16, w: 0.36,  delay: 1025 },
+          { text: 'カラオケでアンサンブルの練習、\nのつもりがほとんど\nおしゃべりしてたこと！', author: '', x:  0.20, y: -0.16, w: 0.56,  delay: 1150 }
         ]
       },
-      {
-        index: 15,
-        type: 'audio_text',
-        audioSrc: './finale.mp3',
-        audioTitle: '後輩9人からのメッセージ',
-        cardTitle: '',
-        cardSub: '',
-        label: 'FINAL TRACK',
-        trackNo: 'FINALE',
-        progress: 0.82,
-        loop: false,
-        zOffset: 0.08
-      }
+
     ];
 
     const sceneEl = document.getElementById('ar-scene');
